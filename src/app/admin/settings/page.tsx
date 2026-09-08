@@ -1,0 +1,361 @@
+"use client";
+export const dynamic = "force-dynamic";
+
+import { useEffect, useState } from "react";
+import { Save, Settings, Globe, Palette, Key, Bot } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+interface SiteSettings {
+  id?: string;
+  site_name: string;
+  site_description: string;
+  contact_email: string;
+  contact_phone: string;
+  contact_address: string;
+  telegram_bot_username: string;
+  branding_tagline: string;
+  branding_badge: string;
+  base_hourly_rate: number;
+  api_key_openai: string;
+  api_key_supabase: string;
+  bot_welcome_message: string;
+  bot_fallback_message: string;
+}
+
+const defaults: SiteSettings = {
+  site_name: "",
+  site_description: "",
+  contact_email: "",
+  contact_phone: "",
+  contact_address: "",
+  telegram_bot_username: "",
+  branding_tagline: "",
+  branding_badge: "",
+  base_hourly_rate: 75,
+  api_key_openai: "",
+  api_key_supabase: "",
+  bot_welcome_message: "",
+  bot_fallback_message: "",
+};
+
+export default function SettingsPage() {
+  const supabase = createClient();
+  const [settings, setSettings] = useState<SiteSettings>(defaults);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  async function fetchSettings() {
+    setLoading(true);
+    const { data } = await supabase.from("settings").select("*").single();
+    if (data) {
+      setSettings({
+        ...defaults,
+        ...data,
+        api_key_openai: data.api_key_openai ? "••••••••" : "",
+        api_key_supabase: data.api_key_supabase ? "••••••••" : "",
+      });
+    }
+    setLoading(false);
+  }
+
+  async function saveSettings() {
+    setSaving(true);
+    setSaved(false);
+
+    const payload: Record<string, unknown> = {
+      site_name: settings.site_name,
+      site_description: settings.site_description,
+      contact_email: settings.contact_email,
+      contact_phone: settings.contact_phone,
+      contact_address: settings.contact_address,
+      telegram_bot_username: settings.telegram_bot_username,
+      branding_tagline: settings.branding_tagline,
+      branding_badge: settings.branding_badge,
+      base_hourly_rate: settings.base_hourly_rate,
+      bot_welcome_message: settings.bot_welcome_message,
+      bot_fallback_message: settings.bot_fallback_message,
+    };
+
+    // Only update API keys if user typed new ones (not masked)
+    if (settings.api_key_openai && !settings.api_key_openai.startsWith("••")) {
+      payload.api_key_openai = settings.api_key_openai;
+    }
+    if (settings.api_key_supabase && !settings.api_key_supabase.startsWith("••")) {
+      payload.api_key_supabase = settings.api_key_supabase;
+    }
+
+    if (settings.id) {
+      await supabase.from("settings").update(payload).eq("id", settings.id);
+    } else {
+      const { data } = await supabase.from("settings").insert(payload).select().single();
+      if (data) setSettings((prev) => ({ ...prev, id: data.id }));
+    }
+
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground">Loading settings...</p>
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="rounded-2xl border border-border bg-card p-6 animate-pulse"
+            >
+              <div className="h-6 w-32 bg-muted rounded mb-4" />
+              <div className="space-y-3">
+                <div className="h-10 w-full bg-muted rounded" />
+                <div className="h-10 w-full bg-muted rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground">
+            Configure your site and application settings.
+          </p>
+        </div>
+        <Button onClick={saveSettings} disabled={saving} className="gap-2">
+          <Save className="h-4 w-4" />
+          {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Contact Info */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Globe className="h-5 w-5 text-muted-foreground" />
+              <CardTitle className="text-lg">Contact Information</CardTitle>
+            </div>
+            <CardDescription>Public contact details shown on the site.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Site Name</label>
+              <Input
+                value={settings.site_name}
+                onChange={(e) =>
+                  setSettings({ ...settings, site_name: e.target.value })
+                }
+                placeholder="Your Brand"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Description</label>
+              <Textarea
+                value={settings.site_description}
+                onChange={(e) =>
+                  setSettings({ ...settings, site_description: e.target.value })
+                }
+                placeholder="Full Stack Developer + AI Solutions"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Email</label>
+                <Input
+                  type="email"
+                  value={settings.contact_email}
+                  onChange={(e) =>
+                    setSettings({ ...settings, contact_email: e.target.value })
+                  }
+                  placeholder="hello@example.com"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Phone</label>
+                <Input
+                  value={settings.contact_phone}
+                  onChange={(e) =>
+                    setSettings({ ...settings, contact_phone: e.target.value })
+                  }
+                  placeholder="+1 234 567 890"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Address</label>
+              <Input
+                value={settings.contact_address}
+                onChange={(e) =>
+                  setSettings({ ...settings, contact_address: e.target.value })
+                }
+                placeholder="City, Country"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Branding */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5 text-muted-foreground" />
+              <CardTitle className="text-lg">Branding</CardTitle>
+            </div>
+            <CardDescription>Visual identity and branding settings.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Tagline</label>
+              <Input
+                value={settings.branding_tagline}
+                onChange={(e) =>
+                  setSettings({ ...settings, branding_tagline: e.target.value })
+                }
+                placeholder="Full Stack Developer + AI Solutions"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Badge Text</label>
+              <Input
+                value={settings.branding_badge}
+                onChange={(e) =>
+                  setSettings({ ...settings, branding_badge: e.target.value })
+                }
+                placeholder="FULL STACK • AI • AUTOMATION"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Base Hourly Rate (USD)</label>
+              <Input
+                type="number"
+                value={settings.base_hourly_rate || ""}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    base_hourly_rate: Number(e.target.value),
+                  })
+                }
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* API Configuration */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Key className="h-5 w-5 text-muted-foreground" />
+              <CardTitle className="text-lg">API Configuration</CardTitle>
+            </div>
+            <CardDescription>External service API keys.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-sm font-medium flex items-center gap-2">
+                OpenAI API Key
+                <Badge variant="outline" className="text-[10px]">
+                  Masked
+                </Badge>
+              </label>
+              <Input
+                type="password"
+                value={settings.api_key_openai}
+                onChange={(e) =>
+                  setSettings({ ...settings, api_key_openai: e.target.value })
+                }
+                placeholder="sk-..."
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium flex items-center gap-2">
+                Supabase Service Key
+                <Badge variant="outline" className="text-[10px]">
+                  Masked
+                </Badge>
+              </label>
+              <Input
+                type="password"
+                value={settings.api_key_supabase}
+                onChange={(e) =>
+                  setSettings({ ...settings, api_key_supabase: e.target.value })
+                }
+                placeholder="eyJ..."
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Bot Settings */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Bot className="h-5 w-5 text-muted-foreground" />
+              <CardTitle className="text-lg">Bot Settings</CardTitle>
+            </div>
+            <CardDescription>Telegram bot and chat configuration.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Telegram Bot Username</label>
+              <Input
+                value={settings.telegram_bot_username}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    telegram_bot_username: e.target.value,
+                  })
+                }
+                placeholder="yourbot"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Welcome Message</label>
+              <Textarea
+                value={settings.bot_welcome_message}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    bot_welcome_message: e.target.value,
+                  })
+                }
+                placeholder="Hello! How can I help you today?"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Fallback Message</label>
+              <Textarea
+                value={settings.bot_fallback_message}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    bot_fallback_message: e.target.value,
+                  })
+                }
+                placeholder="I'm sorry, I didn't understand that..."
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
