@@ -10,7 +10,6 @@ const GenerateDesignSchema = z.object({
 const variantLabels = [
   "Diseño Limpio y Moderno",
   "Diseño Creativo e Innovador",
-  "Diseño Profesional y Corporativo",
 ];
 
 function buildPrompt(
@@ -82,14 +81,12 @@ export async function POST(request: Request) {
 
     const prompt = buildPrompt(description, features, service);
 
-    // Generate the base screen (desktop)
     const baseScreen = await project.generate(prompt, "DESKTOP");
 
-    // Generate 3 variants from the base screen
     const variants = await baseScreen.variants(
-      "Create 3 different visual design approaches: one clean/minimal, one creative/bold, one professional/corporate",
+      "Create 2 different visual design approaches: one clean/minimal and one creative/bold",
       {
-        variantCount: 3,
+        variantCount: 2,
         creativeRange: "EXPLORE",
       },
       "DESKTOP"
@@ -99,7 +96,6 @@ export async function POST(request: Request) {
       variants.map(async (variant, index) => {
         const desktopUrl = await variant.getImage();
 
-        // Generate mobile version for each variant
         const mobileScreen = await variant.edit(
           "Adapt this design to mobile layout: stack elements vertically, use hamburger menu, optimize for touch targets, full-width sections",
           "MOBILE"

@@ -90,7 +90,7 @@ export function DesignPicker({
           <div className="p-6 rounded-xl border-2 border-dashed border-border bg-secondary/20 text-center">
             <Sparkles className="h-10 w-10 mx-auto mb-3 text-primary/60" />
             <p className="text-sm text-muted-foreground mb-4">
-              ¿No tienes diseño? Nuestra IA puede generar 3 opciones para ti
+              ¿No tienes diseño? Nuestra IA puede generar 2 opciones para ti
               basadas en la descripción de tu proyecto.
             </p>
             <Button onClick={generateDesigns} variant="outline">
@@ -115,7 +115,7 @@ export function DesignPicker({
           </motion.div>
           <p className="text-lg font-medium mt-4">Generando diseños...</p>
           <p className="text-sm text-muted-foreground mt-1">
-            La IA está creando 3 variantes de diseño. Esto puede tomar 1-2
+            La IA está creando 2 variantes de diseño. Esto puede tomar 1-2
             minutos.
           </p>
         </div>
