@@ -33,8 +33,9 @@ export async function POST(request: NextRequest) {
   const result = quoteRequestSchema.safeParse(body);
   if (!result.success) {
     const firstError = result.error.issues[0];
+    console.error("Quote validation failed:", result.error.issues.map(i => ({path:i.path.join('.'), message:i.message})));
     return Response.json(
-      { error: firstError?.message || "Datos inválidos" },
+      { error: firstError?.message || "Datos inválidos", details: result.error.issues.map(i => ({path:i.path.join('.'), message:i.message})) },
       { status: 400 }
     );
   }
