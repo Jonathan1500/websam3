@@ -165,6 +165,55 @@ function extractDetails(fullText: string): string[] {
   return details;
 }
 
+export interface ConversationSummary {
+  service?: string;
+  details: string[];
+  priceAsks: number;
+  description: string;
+  userMessages: number;
+}
+
+// Resume la conversacion (historial con formato "role: contenido" + mensaje
+// actual) para ofrecer/generar la cotizacion desde el chat.
+export function summarizeConversation(
+  conversationHistory: string[],
+  currentMessage: string
+): ConversationSummary {
+  const service = detectServiceFromConversation([
+    ...conversationHistory,
+    `user: ${currentMessage}`,
+  ]);
+  const fullText =
+    `${conversationHistory.join('\n')} ${currentMessage} ${service ?? ''}`.toLowerCase();
+  const lowered = conversationHistory.map((l) => l.toLowerCase());
+  const userLines = lowered
+    .filter((l) => l.startsWith('user:'))
+    .map((l) => l.replace(/^user:\s*/, '').trim())
+    .filter(Boolean);
+  const currentClean = currentMessage.trim();
+  if (currentClean && !userLines.includes(currentClean.toLowerCase())) {
+    userLines.push(currentClean.toLowerCase());
+  }
+  const description = userLines
+    .filter(
+      (l) =>
+        !/^(hola|buenas|buenos dias|buenas tardes|hey|gracias)\b/.test(l) ||
+        l.length > 30
+    )
+    .join('. ');
+  return {
+    service,
+    details: extractDetails(fullText),
+    priceAsks: countPriceAsks(lowerLines(conversationHistory)),
+    description,
+    userMessages: userLines.length,
+  };
+}
+
+function lowerLines(lines: string[]): string[] {
+  return lines.map((l) => l.toLowerCase());
+}
+
 function priceEstimateFor(fullText: string): string {
   const isStore =
     fullText.includes('woocommerce') ||
@@ -548,5 +597,5 @@ export const aiEngine = {
       console.error('[AI Engine] Response generation failed:', error);
       return generateAssistantFallback(context);
     }
-  },
-};
+  }
+}
