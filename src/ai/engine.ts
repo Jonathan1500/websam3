@@ -256,13 +256,13 @@ function generateAssistantFallback(context: {
   if (insists || (currentAsksPrice && details.length > 0)) {
     // Si ya pidio precio 3+ veces, escalar a cotizacion formal con otro tono.
     if (priceAsksInHistory >= 3) {
-      return `Te entiendo, quieres cerrar el numero${detailsText}. El rango orientativo es ${priceEstimateFor(fullText)} en GTQ y el precio final te lo dejo formal en /cotizar (respondemos en menos de 24h). Lo preparamos con estos datos?`;
+      return `Te entiendo, quieres cerrar el numero${detailsText}. El rango orientativo es ${priceEstimateFor(fullText)} en GTQ y el precio final te lo dejo formal en /cotizar (respondemos en menos de 24h y podras descargar tu cotizacion en PDF). Lo preparamos con estos datos?`;
     }
     // Si ya dimos un rango antes, no repetirlo igual: referenciarlo y avanzar.
     if (priorText.includes('rango orientativo')) {
-      return `Como te comentaba${detailsText}, el rango sigue siendo ${priceEstimateFor(fullText)} en GTQ. Para darte el precio cerrado lo dejamos formal en /cotizar. Quieres que lo preparemos?`;
+      return `Como te comentaba${detailsText}, el rango sigue siendo ${priceEstimateFor(fullText)} en GTQ. Para darte el precio cerrado lo dejamos formal en /cotizar y podras descargar tu cotizacion en PDF. Quieres que lo preparemos?`;
     }
-    return `Perfecto, con lo que me cuentas${detailsText} te doy un rango orientativo: ${priceEstimateFor(fullText)} en GTQ (depende de diseno y funciones finales). Si quieres, lo dejamos formal en /cotizar y te confirmamos el precio cerrado. Te parece si lo preparamos?`;
+    return `Perfecto, con lo que me cuentas${detailsText} te doy un rango orientativo: ${priceEstimateFor(fullText)} en GTQ (depende de diseno y funciones finales). Si quieres, lo dejamos formal en /cotizar, te confirmamos el precio cerrado y podras descargar tu cotizacion en PDF. Te parece si lo preparamos?`;
   }
 
   // 2) El usuario aporta detalles despues de haber pedido precio
@@ -275,7 +275,7 @@ function generateAssistantFallback(context: {
     current.includes('solo una pagina') ||
     current.includes('una sola pagina');
   if (givesDetails && priceAsksInHistory >= 1) {
-    return `Anotado${detailsText}. Para ese alcance el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que te prepare la cotizacion formal en /cotizar con estos datos?`;
+    return `Anotado${detailsText}. Para ese alcance el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que te prepare la cotizacion formal en /cotizar con estos datos? Podras descargarla en PDF.`;
   }
 
   // 3) Primera vez que pide precio sin detalles: UNA sola pregunta
@@ -293,7 +293,7 @@ function generateAssistantFallback(context: {
       return `Con gusto te doy un rango. Para estimar bien necesito 2 datos: que debe incluir el proyecto y si tienes diseno o referencia. Me cuentas esos 2 puntos?`;
     }
     // Ya preguntamos antes: no repetir, dar rango con lo que hay.
-    return `Con lo que me has contado${detailsText} el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Si me das 1-2 detalles mas (paginas o funciones clave) lo afino. Quieres que lo dejemos formal en /cotizar?`;
+    return `Con lo que me has contado${detailsText} el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Si me das 1-2 detalles mas (paginas o funciones clave) lo afino. Quieres que lo dejemos formal en /cotizar? Ahi podras descargar tu cotizacion en PDF.`;
   }
 
   // 4) Respuestas por tema usando TODA la conversacion (no solo el
@@ -301,14 +301,14 @@ function generateAssistantFallback(context: {
   if (mentions('woocommerce', 'tienda', 'catalogo', 'carrito')) {
     // Si ya se hablo de tienda, no reiniciar la conversacion.
     if (priceAsksInHistory >= 1 || details.length > 0) {
-      return `Siguiendo con tu tienda${detailsText}: el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que preparemos tu cotizacion en /cotizar?`;
+      return `Siguiendo con tu tienda${detailsText}: el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que preparemos tu cotizacion en /cotizar? Podras descargarla en PDF.`;
     }
     return `Perfecto, trabajamos con WooCommerce para tiendas en linea (catalogo, carrito, pagos, envios y cupones). Para darte una estimacion util, cuentame: cuantos productos tendrias y que metodo de pago quieres usar?`;
   }
 
   if (currentMentions('solo una pagina', 'una sola pagina', 'landing')) {
     if (details.length > 0 || priceAsksInHistory >= 1) {
-      return `Entendido: una sola pagina${detailsText}. El rango orientativo para una landing asi es ${priceEstimateFor(fullText)} en GTQ. La dejamos formal en /cotizar?`;
+      return `Entendido: una sola pagina${detailsText}. El rango orientativo para una landing asi es ${priceEstimateFor(fullText)} en GTQ. La dejamos formal en /cotizar? Podras descargar tu cotizacion en PDF.`;
     }
   }
 
@@ -354,7 +354,7 @@ function generateAssistantFallback(context: {
         ? `${currentMessage.trim().slice(0, 80)}...`
         : currentMessage.trim();
     if (details.length > 0 || priceAsksInHistory >= 1) {
-      return `Tomando en cuenta lo anterior${detailsText}, sobre "${short}": el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que lo dejemos formal en /cotizar?`;
+      return `Tomando en cuenta lo anterior${detailsText}, sobre "${short}": el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que lo dejemos formal en /cotizar? Podras descargar tu cotizacion en PDF.`;
     }
     return `Gracias por tu mensaje sobre "${short}". Para ayudarte mejor, podrias darme un poco mas de contexto sobre lo que buscas (tipo de proyecto, objetivos, plazos)?`;
   }

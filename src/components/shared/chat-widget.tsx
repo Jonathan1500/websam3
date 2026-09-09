@@ -21,7 +21,7 @@ export function ChatWidget() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hola! 👋 Soy el asistente de SamDevGT. Puedo ayudarte a conocer nuestros servicios, analizar tu proyecto y preparar una estimación. ¿En qué puedo ayudarte?",
+        "Hola! 👋 Soy el asistente de SamDevGT. Puedo ayudarte a conocer nuestros servicios, analizar tu proyecto, preparar una estimación y generar tu cotización en PDF. ¿En qué puedo ayudarte?",
       timestamp: new Date(),
     },
   ]);
