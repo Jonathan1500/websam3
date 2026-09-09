@@ -11,14 +11,23 @@ import {
   Home,
   Download,
   Send,
+  Clock,
+  DollarSign,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { siteConfig } from "@/lib/config";
 
 function QuoteSuccessContent() {
   const searchParams = useSearchParams();
   const quoteId = searchParams.get("id");
+  const priceMin = searchParams.get("pmin");
+  const priceMax = searchParams.get("pmax");
+  const hoursMin = searchParams.get("hmin");
+  const hoursMax = searchParams.get("hmax");
+
+  const hasEstimate = priceMin && priceMax;
 
   return (
     <main className="min-h-screen pt-24 pb-16 px-4">
@@ -35,14 +44,60 @@ function QuoteSuccessContent() {
             ¡Solicitud Enviada!
           </h1>
           <p className="text-muted-foreground text-lg">
-            Hemos recibido los detalles de tu proyecto. Te contactaremos pronto.
+            Hemos recibido los detalles de tu proyecto.
           </p>
           {quoteId && (
             <p className="text-sm text-muted-foreground mt-2">
-              Cotización #<span className="font-mono font-medium">{quoteId.slice(0, 8).toUpperCase()}</span>
+              Cotización #
+              <span className="font-mono font-medium">
+                {quoteId.slice(0, 8).toUpperCase()}
+              </span>
             </p>
           )}
         </div>
+
+        {/* Estimación */}
+        {hasEstimate && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="mb-8 border-primary/20 bg-primary/5">
+              <CardContent className="p-6">
+                <Badge variant="outline" className="mb-4 text-xs font-mono">
+                  ESTIMACION PRELIMINAR
+                </Badge>
+
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="text-center p-4 rounded-xl bg-background/50">
+                    <DollarSign className="h-5 w-5 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-2xl font-bold text-primary">
+                      Q{Number(priceMin).toLocaleString()} - Q{Number(priceMax).toLocaleString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Rango de precio
+                    </p>
+                  </div>
+                  <div className="text-center p-4 rounded-xl bg-background/50">
+                    <Clock className="h-5 w-5 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-2xl font-bold text-primary">
+                      {hoursMin} - {hoursMax}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Horas estimadas
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground text-center italic">
+                  Esta es una estimación preliminar. La cotización final requiere
+                  revisión de requisitos completos.
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         <Card className="text-left mb-8">
           <CardContent className="p-6">
@@ -94,13 +149,9 @@ function QuoteSuccessContent() {
         <div className="flex flex-col gap-3 justify-center">
           {quoteId && (
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                asChild
-                variant="outline"
-                className="flex-1"
-              >
+              <Button asChild variant="outline" className="flex-1">
                 <a
-                  href={`/api/quote/pdf?id=${encodeURIComponent(quoteId)}`}
+                  href={`/api/quote/pdf?id=${encodeURIComponent(quoteId)}${hasEstimate ? `&pmin=${priceMin}&pmax=${priceMax}&hmin=${hoursMin}&hmax=${hoursMax}` : ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -108,13 +159,9 @@ function QuoteSuccessContent() {
                   Descargar Cotización PDF
                 </a>
               </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="flex-1"
-              >
+              <Button asChild variant="outline" className="flex-1">
                 <a
-                  href={`https://t.me/${siteConfig.telegram.botUsername}?text=${encodeURIComponent(`Hola! Quiero enviar la cotización #${quoteId.slice(0, 8).toUpperCase()} por Telegram`)}`}
+                  href={`https://t.me/${siteConfig.telegram.botUsername}?text=${encodeURIComponent(`Hola! Quiero la cotización #${quoteId.slice(0, 8).toUpperCase()}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -126,18 +173,13 @@ function QuoteSuccessContent() {
           )}
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <Button
-              asChild
-              variant="outline"
-            >
+            <Button asChild variant="outline">
               <Link href="/">
                 <Home className="h-4 w-4" />
                 Volver al inicio
               </Link>
             </Button>
-            <Button
-              asChild
-            >
+            <Button asChild>
               <a
                 href={siteConfig.telegram.url}
                 target="_blank"

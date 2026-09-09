@@ -155,9 +155,15 @@ export function QuoteWizard() {
     });
 
   if (submitSuccess) {
-    const successUrl = quoteId
-      ? `/cotizar/exito?id=${encodeURIComponent(quoteId)}`
-      : "/cotizar/exito";
+    const successParams = new URLSearchParams();
+    if (quoteId) successParams.set("id", quoteId);
+    if (estimate) {
+      successParams.set("pmin", String(estimate.price_min));
+      successParams.set("pmax", String(estimate.price_max));
+      successParams.set("hmin", String(estimate.hours_min));
+      successParams.set("hmax", String(estimate.hours_max));
+    }
+    const successUrl = `/cotizar/exito?${successParams.toString()}`;
 
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
