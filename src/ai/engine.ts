@@ -99,65 +99,255 @@ function analyzeProjectFallback(requirements: object): QuoteAnalysis {
   };
 }
 
+const PRICE_KEYWORDS = [
+  'precio',
+  'costo',
+  'cotiz',
+  'presupuesto',
+  'cuanto',
+  'cuesta',
+  'tarifa',
+  'vale',
+  'sale',
+];
+const INSIST_KEYWORDS = [
+  'unicamente',
+  'únicamente',
+  'solamente',
+  'solo dame',
+  'sólo dame',
+  'solo quiero',
+  'ya dime',
+  'dame el precio',
+  'sin rodeos',
+  'directo',
+  'de una vez',
+];
+
+function mentionsAny(text: string, keywords: string[]): boolean {
+  return keywords.some((kw) => text.includes(kw));
+}
+
+function countPriceAsks(lines: string[]): number {
+  return lines.filter(
+    (line) =>
+      line.startsWith('user:') && mentionsAny(line, PRICE_KEYWORDS)
+  ).length;
+}
+
+function extractDetails(fullText: string): string[] {
+  const details: string[] = [];
+  const productsMatch = fullText.match(/(\d+)\s*productos?/);
+  if (productsMatch) details.push(`${productsMatch[1]} productos`);
+  if (
+    fullText.includes('sin pago') ||
+    fullText.includes('no llevar') ||
+    fullText.includes('sin pasarela')
+  ) {
+    details.push('sin pagos en linea');
+  }
+  if (
+    fullText.includes('cotiz') &&
+    (fullText.includes('solo') || fullText.includes('solamente'))
+  ) {
+    details.push('modo catalogo con cotizador');
+  } else if (fullText.includes('catalogo')) {
+    details.push('tipo catalogo');
+  }
+  if (
+    fullText.includes('solo una pagina') ||
+    fullText.includes('una sola pagina') ||
+    fullText.includes('una página') ||
+    fullText.includes('landing')
+  ) {
+    details.push('de una sola pagina');
+  }
+  return details;
+}
+
+function priceEstimateFor(fullText: string): string {
+  const isStore =
+    fullText.includes('woocommerce') ||
+    fullText.includes('tienda') ||
+    fullText.includes('catalogo') ||
+    fullText.includes('carrito') ||
+    fullText.includes('productos');
+  const noPayments =
+    fullText.includes('sin pago') ||
+    fullText.includes('no llevar') ||
+    fullText.includes('sin pasarela') ||
+    (fullText.includes('cotiz') && fullText.includes('solo'));
+  const singlePage =
+    fullText.includes('solo una pagina') ||
+    fullText.includes('una sola pagina') ||
+    fullText.includes('landing');
+
+  if (isStore && noPayments) {
+    return 'Q8,000 – Q18,000';
+  }
+  if (isStore) {
+    return 'Q12,000 – Q25,000';
+  }
+  if (singlePage) {
+    return 'Q2,500 – Q6,000';
+  }
+  if (fullText.includes('laravel') || fullText.includes('sistema')) {
+    return 'desde Q15,000';
+  }
+  if (
+    fullText.includes('next.js') ||
+    fullText.includes('nextjs') ||
+    fullText.includes('saas') ||
+    fullText.includes('plataforma')
+  ) {
+    return 'desde Q15,000';
+  }
+  if (fullText.includes('wordpress') || fullText.includes('wordpres')) {
+    return 'Q6,000 – Q15,000';
+  }
+  return 'Q6,000 – Q18,000';
+}
+
 function generateAssistantFallback(context: {
   service?: string;
   projectType?: string;
   currentMessage?: string;
+  conversationHistory?: string[];
 }): string {
-  const { service, projectType, currentMessage } = context;
-  const text = `${currentMessage ?? ''} ${service ?? ''}`.toLowerCase();
+  const {
+    service,
+    projectType,
+    currentMessage = '',
+    conversationHistory = [],
+  } = context;
+  const current = currentMessage.toLowerCase();
+  const historyText = conversationHistory.join('\n').toLowerCase();
+  const fullText =
+    `${historyText} ${current} ${service ?? ''}`.toLowerCase();
+
+  // El route agrega el mensaje actual al final de conversationHistory;
+  // para contar lo YA preguntado/dicho usamos solo las lineas previas.
+  const currentLine = `user: ${currentMessage.trim().toLowerCase()}`;
+  const priorLines = conversationHistory
+    .map((l) => l.toLowerCase())
+    .filter((l) => l.trim() !== currentLine);
+  const priorText = priorLines.join('\n');
 
   const mentions = (...keywords: string[]) =>
-    keywords.some((kw) => text.includes(kw));
+    keywords.some((kw) => fullText.includes(kw));
+  const currentMentions = (...keywords: string[]) =>
+    keywords.some((kw) => current.includes(kw));
 
-  // Respuestas contextuales por tema para que el widget no repita siempre
-  // lo mismo cuando la API de IA no esta configurada (AI_API_KEY vacia).
-  if (mentions('woocommerce', 'tienda', 'e-commerce', 'ecommerce', 'catalogo', 'carrito')) {
+  const priceAsksInHistory = countPriceAsks(priorLines);
+  const currentAsksPrice = mentionsAny(current, PRICE_KEYWORDS);
+  const insists =
+    mentionsAny(current, INSIST_KEYWORDS) ||
+    (currentAsksPrice && priceAsksInHistory >= 1);
+  const details = extractDetails(fullText);
+  const detailsText =
+    details.length > 0 ? ` (${details.join(', ')})` : '';
+
+  // 1) El usuario insiste en el precio o ya dio detalles despues de
+  // pedir costo: DAR estimacion real, nunca repetir la pregunta.
+  if (insists || (currentAsksPrice && details.length > 0)) {
+    // Si ya pidio precio 3+ veces, no repetir el rango: escalar a cotizacion formal.
+    if (priceAsksInHistory >= 3) {
+      return `Te entiendo, quieres el numero cerrado${detailsText}. Con lo que me contaste el rango orientativo es ${priceEstimateFor(fullText)}. Para darte el precio final preparo tu cotizacion formal en /cotizar (te respondemos en menos de 24h). Te la preparo con estos datos?`;
+    }
+    return `Perfecto, con lo que me cuentas${detailsText} te doy un rango orientativo: ${priceEstimateFor(fullText)} en GTQ (depende de diseno y funciones finales). Si quieres, lo dejamos formal en /cotizar y te confirmamos el precio cerrado. Te parece si lo preparamos?`;
+  }
+
+  // 2) El usuario aporta detalles despues de haber pedido precio
+  // (ej. "50 productos, sin pago"): reconocerlos y dar rango directo.
+  const givesDetails =
+    current.match(/\d+\s*productos?/) ||
+    current.includes('sin pago') ||
+    current.includes('no llevar') ||
+    current.includes('sin pasarela') ||
+    current.includes('solo una pagina') ||
+    current.includes('una sola pagina');
+  if (givesDetails && priceAsksInHistory >= 1) {
+    return `Anotado${detailsText}. Para ese alcance el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que te prepare la cotizacion formal en /cotizar con estos datos?`;
+  }
+
+  // 3) Primera vez que pide precio sin detalles: UNA sola pregunta
+  // especifica (no generica), y solo si el asistente no la hizo ya.
+  if (currentAsksPrice) {
+    const alreadyAskedProducts = priorText.includes('cuantos productos');
+    const alreadyAskedScope = priorText.includes('que necesitas');
+    if (
+      mentions('woocommerce', 'tienda', 'catalogo', 'productos') &&
+      !alreadyAskedProducts
+    ) {
+      return `Perfecto, trabajamos con WooCommerce para tiendas en linea (catalogo, carrito, pagos, envios y cupones). Para darte una estimacion util, cuentame: cuantos productos tendrias y que metodo de pago quieres usar?`;
+    }
+    if (!alreadyAskedScope) {
+      return `Con gusto te doy un rango. Para estimar bien necesito 2 datos: que debe incluir el proyecto y si tienes diseno o referencia. Me cuentas esos 2 puntos?`;
+    }
+    // Ya preguntamos antes: no repetir, dar rango con lo que hay.
+    return `Con lo que me has contado${detailsText} el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Si me das 1-2 detalles mas (paginas o funciones clave) lo afino. Quieres que lo dejemos formal en /cotizar?`;
+  }
+
+  // 4) Respuestas por tema usando TODA la conversacion (no solo el
+  // mensaje actual), para no perder el hilo.
+  if (mentions('woocommerce', 'tienda', 'catalogo', 'carrito')) {
+    // Si ya se hablo de tienda, no reiniciar la conversacion.
+    if (priceAsksInHistory >= 1 || details.length > 0) {
+      return `Siguiendo con tu tienda${detailsText}: el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que preparemos tu cotizacion en /cotizar?`;
+    }
     return `Perfecto, trabajamos con WooCommerce para tiendas en linea (catalogo, carrito, pagos, envios y cupones). Para darte una estimacion util, cuentame: cuantos productos tendrias y que metodo de pago quieres usar?`;
   }
 
-  if (mentions('wordpress', 'wordpres', 'blog', 'pagina web', 'sitio web')) {
-    return `Buena eleccion, desarrollamos sitios en WordPress a medida (rapidos, optimizados para SEO y faciles de administrar). Para orientarte mejor, que tipo de sitio necesitas: corporativo, blog, portafolio o algo con funciones especiales?`;
+  if (currentMentions('solo una pagina', 'una sola pagina', 'landing')) {
+    if (details.length > 0 || priceAsksInHistory >= 1) {
+      return `Entendido: una sola pagina${detailsText}. El rango orientativo para una landing asi es ${priceEstimateFor(fullText)} en GTQ. La dejamos formal en /cotizar?`;
+    }
   }
 
-  if (mentions('laravel', 'php', 'sistema', 'panel', 'dashboard', 'api')) {
+  if (mentions('wordpress', 'wordpres', 'blog', 'pagina web', 'sitio web')) {
+    return `Buena eleccion, desarrollamos sitios en WordPress a medida (rapidos, optimizados para SEO y faciles de administrar). Para orientarte mejor, que tipo de sitio necesitas: corporativo, blog, portafolio o tienda?`;
+  }
+
+  if (mentions('laravel', 'sistema', 'panel', 'dashboard')) {
     return `Trabajamos con Laravel para sistemas y aplicaciones robustas en PHP (paneles, APIs, roles de usuario). Que funcionalidad principal deberia tener tu sistema?`;
   }
 
-  if (mentions('next.js', 'nextjs', 'react', 'aplicacion', 'app', 'saas', 'plataforma')) {
+  if (
+    mentions('next.js', 'nextjs', 'saas', 'plataforma') ||
+    (mentions('react', 'aplicacion', 'app') && !mentions('whatsapp'))
+  ) {
     return `Desarrollamos aplicaciones modernas con Next.js y React (rapidas y escalables). Que deberia hacer tu aplicacion y quienes la usarian?`;
   }
 
   if (
-    mentions('inteligencia artificial', ' ia', 'chatbot', 'automatiza', 'automatizacion', 'bot')
+    mentions('inteligencia artificial', 'chatbot', 'automatiz') ||
+    fullText.match(/\bia\b/)
   ) {
     return `Implementamos IA y automatizacion (chatbots, flujos automaticos, integracion con tus herramientas). Que tarea repetitiva te gustaria automatizar primero?`;
   }
 
-  if (
-    mentions('precio', 'costo', 'cotiz', 'presupuesto', 'cuanto', 'tarifa', 'cuesta')
-  ) {
-    return `Con gusto te preparamos una cotizacion. El precio depende del alcance (paginas, funciones, diseno). Cuentame que necesitas y te doy un rango estimado, te parece?`;
-  }
-
-  if (mentions('hola', 'buenas', 'buenos dias', 'buenas tardes', 'hey')) {
+  if (currentMentions('hola', 'buenas', 'buenos dias', 'buenas tardes', 'hey') && conversationHistory.length <= 2) {
     return `Hola! Soy el asistente de SamDevGT. Trabajamos con WordPress, WooCommerce, Laravel, Next.js, IA y automatizacion. Que proyecto tienes en mente?`;
   }
 
   if (projectType) {
-    return `Me encantaria ayudarte con tu proyecto de ${projectType}${service ? ` relacionado con ${service}` : ''}. Para darte la mejor estimacion, podrias contarme mas sobre las caracteristicas especificas que necesitas?`;
+    return `Me encantaria ayudarte con tu proyecto de ${projectType}${service ? ` relacionado con ${service}` : ''}${detailsText}. Para darte la mejor estimacion, podrias contarme mas sobre las caracteristicas especificas que necesitas?`;
   }
 
   if (service) {
-    return `Excelente opcion! Tenemos amplia experiencia con ${service}. Podrias contarme un poco mas sobre lo que estas buscando construir?`;
+    return `Excelente opcion! Tenemos amplia experiencia con ${service}${detailsText}. Podrias contarme un poco mas sobre lo que estas buscando construir?`;
   }
 
-  // Eco del mensaje para demostrar que el asistente si "escucho".
+  // 5) Eco con contexto: si hay hilo previo, referenciarlo en vez de
+  // pedir "mas contexto" en generico.
   if (currentMessage && currentMessage.trim().length > 0) {
     const short =
       currentMessage.trim().length > 80
         ? `${currentMessage.trim().slice(0, 80)}...`
         : currentMessage.trim();
+    if (details.length > 0 || priceAsksInHistory >= 1) {
+      return `Tomando en cuenta lo anterior${detailsText}, sobre "${short}": el rango orientativo es ${priceEstimateFor(fullText)} en GTQ. Quieres que lo dejemos formal en /cotizar?`;
+    }
     return `Gracias por tu mensaje sobre "${short}". Para ayudarte mejor, podrias darme un poco mas de contexto sobre lo que buscas (tipo de proyecto, objetivos, plazos)?`;
   }
 
@@ -165,27 +355,48 @@ function generateAssistantFallback(context: {
 }
 
 export function detectServiceFromMessage(message: string): string | undefined {
-  const lower = message.toLowerCase();
-  if (lower.includes('woocommerce') || lower.includes('tienda en linea') || lower.includes('tienda online')) {
+  return detectServiceFromConversation([message]);
+}
+
+// Detecta el servicio usando TODA la conversacion (historial + mensaje
+// actual) con prioridad tienda > wordpress > resto, para no perder el hilo
+// cuando el usuario escribe mensajes cortos como "50 productos" o "solo una pagina".
+export function detectServiceFromConversation(
+  lines: string[]
+): string | undefined {
+  const text = lines.join('\n').toLowerCase();
+  if (
+    text.includes('woocommerce') ||
+    text.includes('tienda en linea') ||
+    text.includes('tienda online') ||
+    text.includes('tienda') ||
+    text.includes('catalogo') ||
+    text.includes('carrito')
+  ) {
     return 'WooCommerce';
   }
-  if (lower.includes('wordpress') || lower.includes('wordpres')) {
+  if (text.includes('wordpress') || text.includes('wordpres')) {
     return 'WordPress';
   }
-  if (lower.includes('laravel')) {
+  if (text.includes('laravel')) {
     return 'Laravel';
   }
-  if (lower.includes('next.js') || lower.includes('nextjs') || lower.includes('react')) {
+  if (
+    text.includes('next.js') ||
+    text.includes('nextjs') ||
+    text.includes('saas') ||
+    text.includes('plataforma')
+  ) {
     return 'Next.js';
   }
   if (
-    lower.includes('inteligencia artificial') ||
-    lower.includes('chatbot') ||
-    lower.match(/\bia\b/)
+    text.includes('inteligencia artificial') ||
+    text.includes('chatbot') ||
+    text.match(/\bia\b/)
   ) {
     return 'Inteligencia Artificial';
   }
-  if (lower.includes('automatiz')) {
+  if (text.includes('automatiz')) {
     return 'Automatizacion';
   }
   return undefined;

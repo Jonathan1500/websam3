@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { aiEngine, detectServiceFromMessage } from "@/ai/engine";
+import { aiEngine, detectServiceFromConversation } from "@/ai/engine";
 import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-logger";
 
@@ -116,10 +116,6 @@ export async function POST(request: Request) {
     // Analyze intent
     const intent = await aiEngine.analyzeIntent(message);
 
-    // Detectar servicio mencionado para dar contexto (antes no se pasaba
-    // nada y el asistente respondia siempre generico).
-    const service = detectServiceFromMessage(message);
-
     // Build conversation history for AI (incluye historial previo + mensaje
     // actual; antes solo iba el historial viejo y el modelo nunca veia lo
     // que el usuario acababa de escribir).
@@ -128,6 +124,10 @@ export async function POST(request: Request) {
       history.forEach((m) => conversationHistory.push(`${m.role}: ${m.content}`));
     }
     conversationHistory.push(`user: ${message}`);
+
+    // Detectar servicio con TODA la conversacion para no perder el hilo
+    // (ej. "50 productos" sigue siendo la tienda WooCommerce anterior).
+    const service = detectServiceFromConversation(conversationHistory);
 
     let projectType: string | undefined;
     if (

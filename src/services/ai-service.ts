@@ -1,8 +1,3 @@
-const AI_API_URL =
-  process.env.AI_API_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
-const AI_API_KEY = process.env.AI_API_KEY || '';
-const AI_MODEL = process.env.AI_MODEL || 'gemini-2.5-flash';
-
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -18,19 +13,121 @@ interface ChatCompletionResponse {
   choices: ChatCompletionChoice[];
 }
 
-class AIService {
-  private apiKey: string;
-  private apiUrl: string;
-  private model: string;
+interface Provider {
+  name: string;
+  apiUrl: string;
+  apiKey: string;
+  model: string;
+  extraHeaders?: Record<string, string>;
+}
 
-  constructor() {
-    this.apiKey = AI_API_KEY;
-    this.apiUrl = AI_API_URL;
-    this.model = AI_MODEL;
+// La cadena de proveedores se construye en cada llamada (no en el import)
+// para que los env vars de Vercel siempre apliquen.
+// Orden: Gemini (primario) -> Groq -> OpenRouter. Solo se intentan los
+// que tengan API key configurada. Si uno falla (429 cupo agotado, 401,
+// 5xx, red), se intenta el siguiente automaticamente.
+function buildProviderChain(): Provider[] {
+  const chain: Provider[] = [];
+
+  const geminiKey = process.env.AI_API_KEY || '';
+  if (geminiKey) {
+    chain.push({
+      name: 'gemini',
+      apiUrl:
+        process.env.AI_API_URL ||
+        'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      apiKey: geminiKey,
+      model: process.env.AI_MODEL || 'gemini-2.5-flash',
+    });
   }
 
-  private isConfigured(): boolean {
-    return Boolean(this.apiKey && this.apiUrl);
+  const groqKey = process.env.GROQ_API_KEY || '';
+  if (groqKey) {
+    chain.push({
+      name: 'groq',
+      apiUrl: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKey: groqKey,
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    });
+  }
+
+  const openrouterKey = process.env.OPENROUTER_API_KEY || '';
+  if (openrouterKey) {
+    chain.push({
+      name: 'openrouter',
+      apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
+      apiKey: openrouterKey,
+      model:
+        process.env.OPENROUTER_MODEL || 'google/gemini-2.0-flash:free',
+      extraHeaders: {
+        'HTTP-Referer':
+          process.env.NEXT_PUBLIC_APP_URL || 'https://websam3.vercel.app',
+        'X-Title': 'SamDevGT Chat',
+      },
+    });
+  }
+
+  return chain;
+}
+
+async function callProvider(
+  provider: Provider,
+  messages: ChatMessage[],
+  options?: { temperature?: number; maxTokens?: number }
+): Promise<string | null> {
+  try {
+    const startTime = Date.now();
+
+    const response = await fetch(provider.apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${provider.apiKey}`,
+        ...provider.extraHeaders,
+      },
+      body: JSON.stringify({
+        model: provider.model,
+        messages,
+        temperature: options?.temperature ?? 0.7,
+        max_tokens: options?.maxTokens ?? 1000,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => 'Unknown error');
+      // 429/402 = cupo agotado, 401/403 = key invalida, 5xx = caida:
+      // en todos estos casos se intenta el siguiente proveedor.
+      console.error(
+        `[AI Service] ${provider.name} error ${response.status}: ${errorText.slice(0, 300)}`
+      );
+      return null;
+    }
+
+    const data: ChatCompletionResponse = await response.json();
+    const content = data.choices?.[0]?.message?.content ?? null;
+
+    if (!content) {
+      console.error(`[AI Service] ${provider.name} returned empty choices`);
+      return null;
+    }
+
+    console.log(
+      `[AI Service] Completed via ${provider.name} in ${Date.now() - startTime}ms, model: ${provider.model}`
+    );
+    return content;
+  } catch (error) {
+    console.error(`[AI Service] ${provider.name} request failed:`, error);
+    return null;
+  }
+}
+
+class AIService {
+  private getChain(): Provider[] {
+    const chain = buildProviderChain();
+    if (chain.length === 0) {
+      console.warn('[AI Service] No AI provider configured, using local fallback');
+    }
+    return chain;
   }
 
   async chat(
@@ -41,54 +138,11 @@ class AIService {
       maxTokens?: number;
     }
   ): Promise<string | null> {
-    if (!this.isConfigured()) {
-      console.warn('[AI Service] API not configured, returning null');
-      return null;
-    }
-
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userMessage },
     ];
-
-    try {
-      const startTime = Date.now();
-
-      const response = await fetch(this.apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.model,
-          messages,
-          temperature: options?.temperature ?? 0.7,
-          max_tokens: options?.maxTokens ?? 1000,
-        }),
-      });
-
-      const elapsed = Date.now() - startTime;
-
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Unknown error');
-        console.error(
-          `[AI Service] API error ${response.status}: ${errorText}`
-        );
-        return null;
-      }
-
-      const data: ChatCompletionResponse = await response.json();
-
-      console.log(
-        `[AI Service] Completed in ${elapsed}ms, model: ${this.model}`
-      );
-
-      return data.choices?.[0]?.message?.content ?? null;
-    } catch (error) {
-      console.error('[AI Service] Request failed:', error);
-      return null;
-    }
+    return this.chatWithMessages(messages, options);
   }
 
   async chatWithHistory(
@@ -99,10 +153,6 @@ class AIService {
       maxTokens?: number;
     }
   ): Promise<string | null> {
-    if (!this.isConfigured()) {
-      return null;
-    }
-
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
       ...history.map((msg) => ({
@@ -110,33 +160,24 @@ class AIService {
         content: msg.content,
       })),
     ];
+    return this.chatWithMessages(messages, options);
+  }
 
-    try {
-      const response = await fetch(this.apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.model,
-          messages,
-          temperature: options?.temperature ?? 0.7,
-          max_tokens: options?.maxTokens ?? 1000,
-        }),
-      });
+  private async chatWithMessages(
+    messages: ChatMessage[],
+    options?: { temperature?: number; maxTokens?: number }
+  ): Promise<string | null> {
+    const chain = this.getChain();
 
-      if (!response.ok) {
-        console.error(`[AI Service] API error: ${response.status}`);
-        return null;
-      }
-
-      const data: ChatCompletionResponse = await response.json();
-      return data.choices?.[0]?.message?.content ?? null;
-    } catch (error) {
-      console.error('[AI Service] Request failed:', error);
-      return null;
+    for (const provider of chain) {
+      const result = await callProvider(provider, messages, options);
+      if (result) return result;
+      console.warn(
+        `[AI Service] Falling back to next provider after ${provider.name} failed`
+      );
     }
+
+    return null;
   }
 }
 
