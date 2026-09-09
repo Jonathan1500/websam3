@@ -11,6 +11,12 @@ const GenerateDesignSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
   features: z.string().optional(),
   service: z.string().optional(),
+  // Proyecto ya creado vía /api/stitch/start (permite recuperar el diseño
+  // aunque esta llamada supere el límite del serverless).
+  projectId: z
+    .string()
+    .regex(/^[A-Za-z0-9-]+$/)
+    .optional(),
 });
 
 function buildHomePrompt(
@@ -93,7 +99,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { description, features, service } = validationResult.data;
+    const { description, features, service, projectId } = validationResult.data;
 
     const apiKey = process.env.STITCH_API_KEY;
     if (!apiKey) {
@@ -113,7 +119,8 @@ export async function POST(request: Request) {
     // Reutilizar proyecto fijo si existe (evita la llamada createProject y
     // ahorra varios segundos). Configúralo con STITCH_PROJECT_ID en .env.local
     // (el ID numérico que devuelve Stitch, ej. "4044680601076201931").
-    const existingProjectId = process.env.STITCH_PROJECT_ID;
+    // Si el cliente ya creó un proyecto vía /api/stitch/start, se usa ese.
+    const existingProjectId = projectId || process.env.STITCH_PROJECT_ID;
     const project = existingProjectId
       ? stitch.project(existingProjectId)
       : await stitch.createProject(

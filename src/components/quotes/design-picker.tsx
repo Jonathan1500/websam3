@@ -39,100 +39,153 @@ export function DesignPicker({
 }: DesignPickerProps) {
   const [designs, setDesigns] = useState<DesignVariant[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [phase, setPhase] = useState<"idle" | "starting" | "generating" | "waiting">("idle");
   const [error, setError] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<
     Record<string, "desktop" | "mobile">
   >({});
+  // Proyecto del intento actual: se reutiliza al reintentar para poder
+  // recuperar el diseño aunque una llamada anterior se haya cortado.
+  const [job, setJob] = useState<{ projectId: string; knownIds: string[] } | null>(null);
 
-  const MAX_ATTEMPTS = 3;
-  const ATTEMPT_TIMEOUT_MS = 70_000;
+  const GENERATE_TIMEOUT_MS = 70_000;
+  const POLL_INTERVAL_MS = 15_000;
+  const POLL_MAX_WAIT_MS = 3.5 * 60_000;
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   // Error que NO debe reintentarse (problema con los datos enviados).
   class NonRetryableError extends Error {}
 
-  const tryGenerateOnce = async () => {
+  const fetchJson = async (url: string, init?: RequestInit, timeoutMs = 30_000) => {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
-
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch("/api/stitch/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, features, service }),
-        signal: controller.signal,
-      });
-
-      if (response.status === 400) {
-        throw new NonRetryableError(
-          "La descripción de tu proyecto es muy corta. Cuéntanos un poco más (al menos 10 caracteres) e inténtalo de nuevo."
-        );
-      }
-
+      const response = await fetch(url, { ...init, signal: controller.signal });
       const contentType = response.headers.get("content-type") ?? "";
       if (!contentType.includes("application/json")) {
-        throw new Error("unavailable");
+        const err = new Error(`HTTP ${response.status}`) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
-
-      const result = await response.json();
-
+      const data = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || "unavailable");
+        const err = new Error(data.error || `HTTP ${response.status}`) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
-
-      return (result.designs || []) as DesignVariant[];
+      return data;
     } finally {
       clearTimeout(timeoutId);
     }
   };
 
-  const generateDesigns = async () => {
-    setIsGenerating(true);
-    setError(null);
-    setAttempt(1);
+  // Lanza la generación en Stitch. Puede tardar más que el límite del
+  // servidor (60s): en ese caso Stitch SIGUE trabajando en segundo plano y
+  // el diseño se recoge después con pollLatest().
+  const tryGenerateOnce = async (projectId: string) => {
+    const data = await fetchJson(
+      "/api/stitch/generate",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description, features, service, projectId }),
+      },
+      GENERATE_TIMEOUT_MS
+    );
+    return (data.designs || []) as DesignVariant[];
+  };
 
-    for (let i = 1; i <= MAX_ATTEMPTS; i++) {
-      setAttempt(i);
-      try {
-        const designs = await tryGenerateOnce();
-        setDesigns(designs);
-        setIsGenerating(false);
+  // Pregunta si ya hay diseños nuevos listos en el proyecto.
+  const pollLatest = async (projectId: string, knownIds: string[]) => {
+    const params = new URLSearchParams({
+      projectId,
+      knownIds: knownIds.join(","),
+    });
+    const data = await fetchJson(`/api/stitch/latest?${params.toString()}`);
+    return (data.designs || []) as DesignVariant[];
+  };
+
+  const runJob = async (projectId: string, knownIds: string[]) => {
+    // 1. Intentar generación directa (si responde a tiempo, listo).
+    setPhase("generating");
+    try {
+      const direct = await tryGenerateOnce(projectId);
+      if (direct.length > 0) {
+        setDesigns(direct);
         return;
-      } catch (err) {
-        const isLast = i === MAX_ATTEMPTS;
+      }
+    } catch (err) {
+      if (err instanceof NonRetryableError || (err as { status?: number })?.status === 400) {
+        throw new NonRetryableError(
+          "La descripción de tu proyecto es muy corta. Cuéntanos un poco más (al menos 10 caracteres) e inténtalo de nuevo."
+        );
+      }
+      // Cualquier otro fallo (corte, saturación, red): Stitch puede haber
+      // seguido trabajando, así que pasamos a recoger el resultado.
+    }
 
-        if (err instanceof NonRetryableError) {
-          setError(err.message);
-          break;
+    // 2. Sondear hasta que el diseño esté listo (aunque el paso 1 se cortara).
+    setPhase("waiting");
+    const deadline = Date.now() + POLL_MAX_WAIT_MS;
+    while (Date.now() < deadline) {
+      await wait(POLL_INTERVAL_MS);
+      try {
+        const found = await pollLatest(projectId, knownIds);
+        if (found.length > 0) {
+          setDesigns(found);
+          return;
         }
-
-        if (!isLast) {
-          // Reintento automático con pequeña pausa (el 2.º intento suele
-          // responder más rápido porque el servicio ya está "caliente").
-          await wait(i === 1 ? 2000 : 4000);
-          continue;
-        }
-
-        // Se agotaron los intentos: mensaje simple, sin tecnicismos.
-        if (err instanceof DOMException && err.name === "AbortError") {
-          setError(
-            "La inteligencia artificial está tardando más de lo normal. Espera unos minutos y pulsa Reintentar, o continúa con “Omitir” y definimos el diseño después contigo."
-          );
-        } else if (err instanceof TypeError) {
-          setError(
-            "Parece que no tienes conexión a internet en este momento. Revísala y pulsa Reintentar."
-          );
-        } else {
-          setError(
-            "No pudimos generar el diseño ahora mismo porque el servicio de inteligencia artificial está ocupado. Espera unos minutos y pulsa Reintentar, o continúa con “Omitir” y lo vemos después contigo."
-          );
-        }
+      } catch {
+        // Fallo puntual del sondeo: seguir intentando hasta el límite.
       }
     }
 
-    setIsGenerating(false);
+    throw new Error("timeout");
+  };
+
+  const generateDesigns = async () => {
+    setIsGenerating(true);
+    setError(null);
+    setPhase("starting");
+
+    try {
+      // Reutilizar el proyecto anterior al reintentar: permite recuperar un
+      // diseño que Stitch ya haya terminado.
+      let projectId = job?.projectId;
+      let knownIds = job?.knownIds ?? [];
+
+      if (!projectId) {
+        const started = await fetchJson("/api/stitch/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jobToken: crypto.randomUUID(),
+            service,
+          }),
+        });
+        projectId = started.projectId as string;
+        knownIds = (started.knownScreenIds || []) as string[];
+        setJob({ projectId, knownIds });
+      }
+
+      await runJob(projectId, knownIds);
+    } catch (err) {
+      if (err instanceof NonRetryableError) {
+        setError(err.message);
+      } else if (err instanceof TypeError) {
+        setError(
+          "Parece que no tienes conexión a internet en este momento. Revísala y pulsa Reintentar."
+        );
+      } else {
+        setError(
+          "No pudimos terminar el diseño ahora mismo porque el servicio de inteligencia artificial está tardando demasiado. Espera unos minutos y pulsa Reintentar —si el diseño ya quedó listo, te lo mostraremos—, o continúa con “Omitir” y lo vemos después contigo."
+        );
+      }
+    } finally {
+      setIsGenerating(false);
+      setPhase("idle");
+    }
   };
 
   const toggleDevice = (designId: string) => {
@@ -182,12 +235,14 @@ export function DesignPicker({
             <Loader2 className="h-12 w-12 mx-auto text-primary" />
           </motion.div>
           <p className="text-lg font-medium mt-4">
-            {attempt > 1 ? `Reintentando... (intento ${attempt} de ${MAX_ATTEMPTS})` : "Generando diseño..."}
+            {phase === "waiting"
+              ? "El diseño se está terminando..."
+              : "Generando diseño..."}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            {attempt > 1
-              ? "El primer intento tardó demasiado, estamos intentando de nuevo."
-              : "La IA está creando el diseño de tu home. Esto puede tomar hasta 1 minuto."}
+            {phase === "waiting"
+              ? "La IA sigue trabajando. Revisamos cada pocos segundos si ya está listo, no cierres esta ventana."
+              : "La IA está creando el diseño de tu home. Esto puede tomar un par de minutos."}
           </p>
         </div>
       )}

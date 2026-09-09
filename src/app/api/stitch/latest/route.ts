@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+// Devuelve los diseños NUEVOS de un proyecto (los que no estén en knownIds).
+// Es rápido (solo lectura), pensado para sondear cada pocos segundos mientras
+// Stitch termina de generar en segundo plano.
+export async function GET(request: Request) {
+  let stitchClient: { close: () => Promise<void> } | null = null;
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const projectId = searchParams.get("projectId") ?? "";
+    const knownIds = new Set(
+      (searchParams.get("knownIds") ?? "").split(",").filter(Boolean)
+    );
+
+    if (!/^[A-Za-z0-9-]+$/.test(projectId)) {
+      return NextResponse.json(
+        { error: "Proyecto inválido." },
+        { status: 400 }
+      );
+    }
+
+    if (!process.env.STITCH_API_KEY) {
+      return NextResponse.json(
+        { error: "STITCH_API_KEY no configurada." },
+        { status: 500 }
+      );
+    }
+
+    const { stitch } = await import("@google/stitch-sdk");
+    stitchClient = stitch as unknown as { close: () => Promise<void> };
+
+    const project = stitch.project(projectId);
+    const screens = await project.screens();
+    const fresh = screens.filter((s) => !knownIds.has(s.id));
+
+    const designs = [];
+    for (const screen of fresh) {
+      try {
+        const imageUrl = await screen.getImage();
+        designs.push({
+          id: screen.id,
+          label: "Diseño Home — Moderno y Profesional",
+          desktopUrl: imageUrl,
+          mobileUrl: imageUrl,
+        });
+      } catch (e) {
+        console.error("[Stitch API latest] getImage falló:", e);
+      }
+    }
+
+    return NextResponse.json({ designs });
+  } catch (error) {
+    console.error("[Stitch API latest] Error:", error);
+    return NextResponse.json({ designs: [] }, { status: 200 });
+  } finally {
+    try {
+      await stitchClient?.close();
+    } catch {
+      // Cierre best-effort
+    }
+  }
+}
