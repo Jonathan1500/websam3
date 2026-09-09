@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Inteligencia artificial para negocios",
   description:
     "Descubre cómo la inteligencia artificial transforma los negocios: chatbots, RAG, LLMs, automatización inteligente y casos de uso reales.",
-};
+  path: "/knowledge/inteligencia-artificial",
+  keywords: ["inteligencia artificial", "chatbots", "RAG", "LLMs"],
+});
 
 export default function InteligenciaArtificialKnowledgePage() {
   return (

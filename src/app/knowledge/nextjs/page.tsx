@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Next.js para aplicaciones web modernas",
   description:
     "Aprende cómo Next.js construye aplicaciones web modernas: SSR, SSG, App Router, TypeScript y rendimiento.",
-};
+  path: "/knowledge/nextjs",
+  keywords: ["Next.js", "React", "SSR", "TypeScript"],
+});
 
 export default function NextjsKnowledgePage() {
   return (

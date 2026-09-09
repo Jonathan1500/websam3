@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Laravel para sistemas empresariales",
   description:
     "Descubre cómo Laravel construye sistemas empresariales robustos: arquitectura MVC, APIs RESTful, autenticación y escalabilidad.",
-};
+  path: "/knowledge/laravel",
+  keywords: ["Laravel", "PHP", "APIs RESTful", "sistemas empresariales"],
+});
 
 export default function LaravelKnowledgePage() {
   return (

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Automatización de procesos empresariales",
   description:
     "Aprende a automatizar procesos empresariales: herramientas, flujos de trabajo, integraciones y beneficios medibles.",
-};
+  path: "/knowledge/automatizacion",
+  keywords: ["automatización", "procesos empresariales", "integraciones", "webhooks"],
+});
 
 export default function AutomatizacionKnowledgePage() {
   return (

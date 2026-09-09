@@ -182,6 +182,8 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Excluye assets y archivos de crawlers/SEO para no interferir con la
+    // indexación (sitemap, robots, llms.txt, manifest, iconos, OG).
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|llms.txt|llms-full.txt|site.webmanifest|apple-touch-icon.png|og-image.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|json)$).*)",
   ],
 };

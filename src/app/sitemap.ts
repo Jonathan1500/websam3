@@ -1,9 +1,17 @@
 import type { MetadataRoute } from "next";
+import { getAllSlugs } from "@/data/case-studies";
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+
+  const caseStudyUrls: MetadataRoute.Sitemap = getAllSlugs().map((slug) => ({
+    url: `${baseUrl}/casos-de-estudio/${slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
 
   return [
     {
@@ -126,5 +134,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    {
+      url: `${baseUrl}/privacidad`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terminos`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    ...caseStudyUrls,
   ];
 }

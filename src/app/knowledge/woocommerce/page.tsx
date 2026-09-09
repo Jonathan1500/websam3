@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "WooCommerce personalizado",
   description:
     "Guía completa de WooCommerce personalizado: APIs, pasarelas de pago, gestión de inventario, rendimiento y personalizaciones avanzadas.",
-};
+  path: "/knowledge/woocommerce",
+  keywords: ["WooCommerce", "tiendas en línea", "pasarelas de pago", "e-commerce Guatemala"],
+});
 
 export default function WooCommerceKnowledgePage() {
   return (

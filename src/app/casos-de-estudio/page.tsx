@@ -7,17 +7,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { caseStudies } from "@/data/case-studies";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Casos de Estudio",
+export const metadata: Metadata = pageMetadata({
+  title: "Casos de estudio",
   description:
     "Proyectos de desarrollo web, WordPress, Laravel y soluciones con inteligencia artificial.",
-  openGraph: {
-    title: "Casos de Estudio | SamDevGT",
-    description:
-      "Proyectos de desarrollo web, WordPress, Laravel y soluciones con inteligencia artificial.",
-  },
-};
+  path: "/casos-de-estudio",
+});
 
 const categoryLabels: Record<string, string> = {
   wordpress: "WordPress",

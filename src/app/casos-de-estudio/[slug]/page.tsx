@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getCaseStudyBySlug, getAllSlugs } from "@/data/case-studies";
+import { siteUrl } from "@/lib/seo";
 
 export async function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
@@ -24,9 +25,13 @@ export async function generateMetadata({
   return {
     title: cs.title,
     description: cs.problem,
+    alternates: {
+      canonical: `${siteUrl}/casos-de-estudio/${slug}`,
+    },
     openGraph: {
       title: `${cs.title} | Caso de Estudio | SamDevGT`,
       description: cs.problem,
+      url: `${siteUrl}/casos-de-estudio/${slug}`,
     },
   };
 }

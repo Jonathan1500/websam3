@@ -30,6 +30,25 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      // Admin y páginas transaccionales: fuera del índice (además de robots.txt).
+      source: "/admin/:path*",
+      headers: [
+        {
+          key: "X-Robots-Tag",
+          value: "noindex, nofollow",
+        },
+      ],
+    },
+    {
+      source: "/cotizar/exito",
+      headers: [
+        {
+          key: "X-Robots-Tag",
+          value: "noindex, nofollow",
+        },
+      ],
+    },
+    {
       source: "/api/(.*)",
       headers: [
         {

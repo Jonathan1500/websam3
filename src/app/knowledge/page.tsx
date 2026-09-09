@@ -4,6 +4,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { pageMetadata } from "@/lib/seo";
 import {
   ArrowRight,
   Settings,
@@ -14,11 +15,12 @@ import {
   ShoppingCart,
 } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Knowledge Base | SamDevGT",
+export const metadata: Metadata = pageMetadata({
+  title: "Base de conocimiento técnico",
   description:
     "Artículos técnicos sobre desarrollo web, WordPress, Laravel, Next.js, inteligencia artificial y automatización.",
-};
+  path: "/knowledge",
+});
 
 const articles = [
   {

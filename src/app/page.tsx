@@ -11,9 +11,13 @@ import { ArrowRight, Settings, Server, Layers, Brain, Workflow } from "lucide-re
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
 
 export const metadata: Metadata = {
-  title: "SamDevGT — Desarrollador Web Full Stack en Guatemala",
+  // `absolute` evita que el template "%s | SamDevGT" duplique la marca.
+  title: {
+    absolute:
+      "SamDevGT | Desarrollador Full Stack en Guatemala — WordPress, Laravel e IA",
+  },
   description:
-    "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización de procesos.",
+    "SamDevGT: desarrollador web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización. Trabajo remoto disponible.",
   alternates: {
     canonical: siteUrl,
   },

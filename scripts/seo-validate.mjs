@@ -85,22 +85,43 @@ if (!robots) {
   check("exports default function", /export\s+default\s+function/.test(robots));
 }
 
-// ── 4. public/llms.txt ─────────────────────────────────────────────
-console.log("\n━━━ 4. public/llms.txt ───────────────────────────────");
+// ── 4. public/llms.txt + llms-full.txt ────────────────────────────
+console.log("\n━━━ 4. public/llms.txt + llms-full.txt ────────────────");
 const llms = read("public/llms.txt");
 if (!llms) {
   check("llms.txt exists", false, "file not found");
 } else {
   check("llms.txt exists", true);
-  check("has content (>50 chars)", llms.length > 50);
-  check("has description section", /##\s*(Descripción|Description)/i.test(llms));
+  check("has content (>200 chars)", llms.length > 200);
+  check("has About section", /##\s*About/i.test(llms));
+  check("has Services section", /##\s*Services/i.test(llms));
+  check("has Contact section", /##\s*Contact/i.test(llms));
+  check("has Important URLs section", /##\s*Important URLs/i.test(llms));
+  check("no placeholder urls", !/yourusername|example\.com|yourbrand/i.test(llms));
 }
+const llmsFull = read("public/llms-full.txt");
+if (!llmsFull) {
+  check("llms-full.txt exists", false, "file not found");
+} else {
+  check("llms-full.txt exists", true);
+  check("llms-full has content (>500 chars)", llmsFull.length > 500);
+}
+
+// ── 4b. SEO assets (OG, icons, manifest) ────────────────────────────
+console.log("\n━━━ 4b. SEO / branding assets ─────────────────────────");
+check("public/og-image.png exists (1200x630)", fs.existsSync(path.join(ROOT, "public/og-image.png")));
+check("public/apple-touch-icon.png exists", fs.existsSync(path.join(ROOT, "public/apple-touch-icon.png")));
+check("public/site.webmanifest exists", fs.existsSync(path.join(ROOT, "public/site.webmanifest")));
+check("src/app/favicon.ico exists", fs.existsSync(path.join(ROOT, "src/app/favicon.ico")));
 
 // ── 5. Page metadata exports ───────────────────────────────────────
 console.log("\n━━━ 5. Page metadata exports ──────────────────────────");
 
 const pageFiles = findFiles(path.join(ROOT, "src/app"), /page\.tsx$/);
 const dynamicRouteSkip = /\[.*\]/;
+// Rutas intencionalmente no-indexables: cubiertas por robots.txt
+// (disallow) + X-Robots-Tag en next.config.ts, no por metadata.
+const noindexByConfig = [/^admin\//, /^cotizar\/exito\/page\.tsx$/];
 
 let pagesWithMeta = 0;
 let pagesWithoutMeta = 0;
@@ -109,21 +130,34 @@ const pagesMissingMeta = [];
 for (const pf of pageFiles) {
   const relFromApp = path.relative(path.join(ROOT, "src/app"), pf);
   if (dynamicRouteSkip.test(relFromApp)) continue;
+  if (noindexByConfig.some((re) => re.test(relFromApp))) continue;
 
   const content = fs.readFileSync(pf, "utf-8");
   const hasMetadataExport = /export\s+(const|let|var)\s+metadata\s*[=:]/.test(content);
 
   if (hasMetadataExport) {
     pagesWithMeta++;
+    // Acepta canonical explícito o el helper pageMetadata() (src/lib/seo.ts),
+    // que genera canonical + Open Graph de forma centralizada.
+    const hasCanonical = /canonical/.test(content) || /pageMetadata\s*\(/.test(content);
+    if (!hasCanonical) {
+      pagesWithoutMeta++;
+      pagesMissingMeta.push(`${relFromApp} (sin canonical)`);
+    }
   } else {
     pagesWithoutMeta++;
     pagesMissingMeta.push(relFromApp);
   }
 }
 
-check(`${pagesWithMeta} page(s) have metadata export`, pagesWithoutMeta === 0,
+check(`${pagesWithMeta} public page(s) have metadata + canonical`, pagesWithoutMeta === 0,
   pagesWithoutMeta > 0 ? `missing in: ${pagesMissingMeta.join(", ")}` : ""
 );
+
+// Verificar que next.config.ts marque noindex en rutas privadas
+const nextConfig = read("next.config.ts") || "";
+check("X-Robots-Tag noindex for /admin", /admin.*X-Robots-Tag.*noindex/s.test(nextConfig));
+check("X-Robots-Tag noindex for /cotizar/exito", /cotizar\/exito.*X-Robots-Tag.*noindex/s.test(nextConfig));
 
 // ── 6. Placeholder values in config.ts ─────────────────────────────
 console.log("\n━━━ 6. Placeholder values in config.ts ────────────────");

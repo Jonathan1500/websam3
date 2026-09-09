@@ -107,16 +107,6 @@ export function Footer() {
                   GitHub
                 </a>
               </li>
-              <li>
-                <a
-                  href={siteConfig.social.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  LinkedIn
-                </a>
-              </li>
             </ul>
           </div>
         </div>

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleLayout } from "@/components/shared/article-layout";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Guía completa de desarrollo WordPress",
   description:
     "Aprende todo sobre desarrollo WordPress: niveles de administración, plugins personalizados, temas, WooCommerce, rendimiento y seguridad.",
-};
+  path: "/knowledge/wordpress",
+  keywords: ["WordPress", "plugins WordPress", "WooCommerce", "temas WordPress"],
+});
 
 export default function WordPressKnowledgePage() {
   return (

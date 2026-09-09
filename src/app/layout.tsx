@@ -25,11 +25,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Desarrollador Web Full Stack en Guatemala | WordPress, Laravel e IA",
+    default:
+      "SamDevGT | Desarrollador Full Stack en Guatemala — WordPress, Laravel e IA",
     template: "%s | SamDevGT",
   },
   description:
-    "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización de procesos.",
+    "SamDevGT: desarrollador web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización. Trabajo remoto disponible.",
   keywords: [
     "desarrollador web Guatemala",
     "desarrollo WordPress",
@@ -46,19 +47,26 @@ export const metadata: Metadata = {
     "soluciones empresariales",
     "desarrollo de software Guatemala",
   ],
-  authors: [{ name: "SamDevGT" }],
+  authors: [{ name: "SamDevGT", url: siteUrl }],
   creator: "SamDevGT",
+  publisher: "SamDevGT",
+  category: "technology",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
   openGraph: {
     type: "website",
     locale: "es_GT",
     url: siteUrl,
     siteName: "SamDevGT",
-    title: "Desarrollador Web Full Stack en Guatemala | WordPress, Laravel e IA",
+    title: "SamDevGT | Desarrollador Full Stack en Guatemala — WordPress, Laravel e IA",
     description:
-      "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
+      "Desarrollador web Full Stack en Guatemala: WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización. Trabajo remoto disponible.",
     images: [
       {
-        url: "/og-image.png",
+        url: `${siteUrl}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "SamDevGT — Desarrollador Web Full Stack en Guatemala",
@@ -67,10 +75,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Desarrollador Web Full Stack en Guatemala | SamDevGT",
+    title: "SamDevGT | Desarrollador Full Stack en Guatemala",
     description:
-      "WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
-    images: ["/og-image.png"],
+      "WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización. Guatemala / remoto.",
+    images: [`${siteUrl}/og-image.png`],
   },
   alternates: {
     canonical: siteUrl,
@@ -216,6 +224,7 @@ export default function RootLayout({
               {
                 "@context": "https://schema.org",
                 "@type": "WebSite",
+                "@id": `${siteUrl}#website`,
                 name: "SamDevGT",
                 url: siteUrl,
                 description:
