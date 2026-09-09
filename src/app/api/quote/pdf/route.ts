@@ -70,6 +70,13 @@ export async function GET(request: NextRequest) {
       .select("*")
       .eq("quote_id", validQuoteId);
 
+    let designUrl: string | undefined;
+    const notesText = lead?.notes || "";
+    const urlMatch = notesText.match(/https?:\/\/[^\s)]+/);
+    if (urlMatch) {
+      designUrl = urlMatch[0];
+    }
+
     const pdfData: QuotePDFData = {
       quote_number: quote.quote_number || "001",
       date: new Date(quote.created_at).toLocaleDateString("es-GT", {
@@ -100,9 +107,10 @@ export async function GET(request: NextRequest) {
           })
         : "",
       notes: quote.notes || undefined,
+      designUrl,
     };
 
-    const doc = generateQuotePDF(pdfData);
+    const doc = await generateQuotePDF(pdfData);
     const pdfBuffer = doc.output("arraybuffer");
 
     return new Response(pdfBuffer, {
