@@ -177,6 +177,7 @@ export function DesignPicker({
   };
 
   const generateDesigns = async () => {
+    if (isGenerating) return;
     if (limitReached) {
       setError(
         "Ya usaste tus 2 generaciones de esta cotización. Quédate con el diseño actual como referencia u omite este paso y definimos el diseño final contigo."
@@ -187,6 +188,7 @@ export function DesignPicker({
     setIsGenerating(true);
     setError(null);
     setPhase("starting");
+    setDesigns([]);
 
     try {
       // Reutilizar el proyecto anterior al reintentar: permite recuperar un
