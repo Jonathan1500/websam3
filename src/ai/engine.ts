@@ -226,11 +226,14 @@ function generateAssistantFallback(context: {
     `${historyText} ${current} ${service ?? ''}`.toLowerCase();
 
   // El route agrega el mensaje actual al final de conversationHistory;
-  // para contar lo YA preguntado/dicho usamos solo las lineas previas.
+  // para contar lo YA preguntado/dicho usamos solo las lineas previas
+  // (solo se excluye la ultima si es el mensaje actual, no todas las
+  // iguales, para no perder repeticiones legitimas del usuario).
   const currentLine = `user: ${currentMessage.trim().toLowerCase()}`;
-  const priorLines = conversationHistory
-    .map((l) => l.toLowerCase())
-    .filter((l) => l.trim() !== currentLine);
+  const lowered = conversationHistory.map((l) => l.toLowerCase());
+  const lastIsCurrent =
+    lowered.length > 0 && lowered[lowered.length - 1].trim() === currentLine;
+  const priorLines = lastIsCurrent ? lowered.slice(0, -1) : lowered;
   const priorText = priorLines.join('\n');
 
   const mentions = (...keywords: string[]) =>
@@ -249,10 +252,15 @@ function generateAssistantFallback(context: {
 
   // 1) El usuario insiste en el precio o ya dio detalles despues de
   // pedir costo: DAR estimacion real, nunca repetir la pregunta.
+  // Se varia la redaccion segun el estado para no sonar repetitivo.
   if (insists || (currentAsksPrice && details.length > 0)) {
-    // Si ya pidio precio 3+ veces, no repetir el rango: escalar a cotizacion formal.
+    // Si ya pidio precio 3+ veces, escalar a cotizacion formal con otro tono.
     if (priceAsksInHistory >= 3) {
-      return `Te entiendo, quieres el numero cerrado${detailsText}. Con lo que me contaste el rango orientativo es ${priceEstimateFor(fullText)}. Para darte el precio final preparo tu cotizacion formal en /cotizar (te respondemos en menos de 24h). Te la preparo con estos datos?`;
+      return `Te entiendo, quieres cerrar el numero${detailsText}. El rango orientativo es ${priceEstimateFor(fullText)} en GTQ y el precio final te lo dejo formal en /cotizar (respondemos en menos de 24h). Lo preparamos con estos datos?`;
+    }
+    // Si ya dimos un rango antes, no repetirlo igual: referenciarlo y avanzar.
+    if (priorText.includes('rango orientativo')) {
+      return `Como te comentaba${detailsText}, el rango sigue siendo ${priceEstimateFor(fullText)} en GTQ. Para darte el precio cerrado lo dejamos formal en /cotizar. Quieres que lo preparemos?`;
     }
     return `Perfecto, con lo que me cuentas${detailsText} te doy un rango orientativo: ${priceEstimateFor(fullText)} en GTQ (depende de diseno y funciones finales). Si quieres, lo dejamos formal en /cotizar y te confirmamos el precio cerrado. Te parece si lo preparamos?`;
   }
