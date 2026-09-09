@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Vercel Hobby permite max 60s; en local no hay limite.
 // Una sola llamada generate (sin variants ni edit) suele tardar 30-60s.
-export const maxDuration = 60;
+export const maxDuration = 15;
 
 const GenerateDesignSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
@@ -25,6 +25,7 @@ const GenerateDesignSchema = z.object({
     .optional(),
   // Estilo base elegido por el usuario (ver STYLE_PRESETS en design-picker).
   style: z.string().max(30).optional(),
+  clientName: z.string().optional(),
 });
 
 const STYLE_PROMPTS: Record<string, string> = {
