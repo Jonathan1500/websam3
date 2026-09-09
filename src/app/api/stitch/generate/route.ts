@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+// Vercel Hobby permite max 60s; en local no hay limite.
+// Una sola llamada generate (sin variants ni edit) suele tardar 30-60s.
+export const maxDuration = 60;
+
 const GenerateDesignSchema = z.object({
-  description: z.string().min(10),
+  description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
   features: z.string().optional(),
   service: z.string().optional(),
 });
 
-const variantLabels = [
-  "Diseño Moderno y Profesional",
-];
-
-function buildPrompt(
+function buildHomePrompt(
   description: string,
   features?: string,
   service?: string
@@ -19,22 +21,22 @@ function buildPrompt(
   const parts: string[] = [];
 
   parts.push(
-    `Design a high-quality, modern web application UI for the following project:\n\n${description}`
+    `Design ONE single high-quality modern HOME page (landing page only, NOT a full app, NOT multiple pages) for the following project:\n\n${description}`
   );
 
   if (features) {
-    parts.push(`\n\nRequired features and sections:\n${features}`);
+    parts.push(`\n\nSections and features to showcase on this single home page:\n${features}`);
   }
 
   if (service) {
     const serviceMap: Record<string, string> = {
-      wordpress: "WordPress website or blog",
+      wordpress: "WordPress website",
       woocommerce: "WooCommerce e-commerce store",
       laravel: "Laravel enterprise application",
       nextjs: "Next.js modern web application",
       fullstack: "Full-stack web application",
-      ia: "AI-powered application with chatbot interface",
-      automatizacion: "Process automation dashboard",
+      ia: "AI-powered application with chatbot section",
+      automatizacion: "Process automation service",
     };
     if (serviceMap[service]) {
       parts.push(`\n\nPlatform/tech: ${serviceMap[service]}`);
@@ -42,20 +44,51 @@ function buildPrompt(
   }
 
   parts.push(
-    "\n\nRequirements:\n- Clean, modern UI with good whitespace\n- Responsive design that works on desktop and mobile\n- Use a professional color palette\n- Include a navigation header, main content area, and footer\n- Use contemporary typography\n- Make it visually appealing and conversion-focused\n- Spanish language content"
+    "\n\nScope (STRICT - home page only):" +
+      "\n- Design ONLY the home/landing page as a single scrollable screen" +
+      "\n- Include: navigation header, hero section, brief services/features preview, one social-proof block, CTA section, and footer" +
+      "\n- Do NOT design dashboards, inner pages, login flows, or multi-screen apps" +
+      "\n- Clean, modern UI with good whitespace" +
+      "\n- Professional color palette, contemporary typography" +
+      "\n- Conversion-focused, visually appealing" +
+      "\n- Spanish language content"
   );
 
   return parts.join("");
 }
 
+function friendlyError(message: string): string {
+  const lower = message.toLowerCase();
+  if (
+    lower.includes("auth") ||
+    lower.includes("401") ||
+    lower.includes("api key") ||
+    lower.includes("unauthenticated")
+  ) {
+    return "API key de Stitch inválida o sin permisos. Revisa STITCH_API_KEY en .env.local";
+  }
+  if (lower.includes("429") || lower.includes("rate limit") || lower.includes("quota")) {
+    return "Límite de la API de Stitch alcanzado. Espera unos minutos e intenta de nuevo.";
+  }
+  if (lower.includes("permission") || lower.includes("403")) {
+    return "Sin permiso para usar la API de Stitch con esta key.";
+  }
+  if (lower.includes("not found") || lower.includes("404")) {
+    return "Recurso de Stitch no encontrado. Intenta generar de nuevo.";
+  }
+  return message;
+}
+
 export async function POST(request: Request) {
+  let stitchClient: { close: () => Promise<void> } | null = null;
+
   try {
     const body = await request.json();
     const validationResult = GenerateDesignSchema.safeParse(body);
 
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: validationResult.error.flatten() },
+        { error: "Descripción inválida: mínimo 10 caracteres." },
         { status: 400 }
       );
     }
@@ -73,52 +106,46 @@ export async function POST(request: Request) {
       );
     }
 
+    // Import dinamico para no romper el build si el SDK falla
     const { stitch } = await import("@google/stitch-sdk");
 
-    const projectTitle = `Cotización - ${service || "proyecto"} - ${Date.now()}`;
+    const projectTitle = `Home - ${service || "proyecto"} - ${Date.now()}`;
     const project = await stitch.createProject(projectTitle);
+    // Guardar referencia para cerrar la conexion en finally
+    stitchClient = stitch as unknown as { close: () => Promise<void> };
 
-    const prompt = buildPrompt(description, features, service);
+    const prompt = buildHomePrompt(description, features, service);
 
-    const baseScreen = await project.generate(prompt, "DESKTOP");
+    // UNA sola llamada: genera solo la home en desktop.
+    // Evita variants() y edit() para no superar el timeout del serverless
+    // (antes eran 3-4 llamadas IA encadenadas = 2-3 min -> "Failed to fetch").
+    const homeScreen = await project.generate(prompt, "DESKTOP");
+    const desktopUrl = await homeScreen.getImage();
 
-    const variants = await baseScreen.variants(
-      "Create 1 modern, clean, professional web design with good whitespace and conversion-focused layout",
+    // Reutilizamos la misma imagen para el preview movil:
+    // evita una segunda llamada IA (edit MOBILE) que duplicaba el tiempo.
+    const designs = [
       {
-        variantCount: 1,
-        creativeRange: "BALANCED",
+        id: homeScreen.id,
+        label: "Diseño Home — Moderno y Profesional",
+        desktopUrl,
+        mobileUrl: desktopUrl,
       },
-      "DESKTOP"
-    );
+    ];
 
-    const results = await Promise.all(
-      variants.map(async (variant, index) => {
-        const desktopUrl = await variant.getImage();
-
-        const mobileScreen = await variant.edit(
-          "Adapt this design to mobile layout: stack elements vertically, use hamburger menu, optimize for touch targets, full-width sections",
-          "MOBILE"
-        );
-        const mobileUrl = await mobileScreen.getImage();
-
-        return {
-          id: variant.id,
-          label: variantLabels[index] || `Variante ${index + 1}`,
-          desktopUrl,
-          mobileUrl,
-        };
-      })
-    );
-
-    await stitch.close();
-
-    return NextResponse.json({ designs: results });
+    return NextResponse.json({ designs });
   } catch (error) {
     console.error("[Stitch API] Error:", error);
 
     const message =
-      error instanceof Error ? error.message : "Error al generar diseños";
+      error instanceof Error ? error.message : "Error al generar el diseño";
 
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: friendlyError(message) }, { status: 500 });
+  } finally {
+    try {
+      await stitchClient?.close();
+    } catch {
+      // Cierre best-effort, no debe romper la respuesta
+    }
   }
 }

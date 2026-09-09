@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { siteConfig } from "@/lib/config";
 
 const footerLinks = {
@@ -27,9 +28,13 @@ export function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-bold">
-                FS
-              </div>
+              <Image
+                src="/images/logo-mobile.svg"
+                alt="SamDevGT"
+                width={32}
+                height={32}
+                className="rounded-lg"
+              />
               <span className="text-lg font-semibold tracking-tight">
                 SamDevGT
               </span>

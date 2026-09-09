@@ -48,25 +48,47 @@ export function DesignPicker({
     setIsGenerating(true);
     setError(null);
 
+    // Timeout de 90s: si el servidor tarda mas (serverless lento o red
+    // caida), abortamos con mensaje claro en vez de "Failed to fetch".
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90_000);
+
     try {
       const response = await fetch("/api/stitch/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description, features, service }),
+        signal: controller.signal,
       });
 
-      const result = await response.json();
+      const contentType = response.headers.get("content-type") ?? "";
+      const result = contentType.includes("application/json")
+        ? await response.json()
+        : { error: `Respuesta inesperada del servidor (HTTP ${response.status})` };
 
       if (!response.ok) {
-        throw new Error(result.error || "Error al generar diseños");
+        throw new Error(result.error || "Error al generar el diseño");
       }
 
       setDesigns(result.designs || []);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Error inesperado al generar"
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "La generación tardó más de 90 segundos y se canceló. Revisa tu conexión e intenta de nuevo con una descripción más corta."
+        );
+      } else if (err instanceof TypeError) {
+        // fetch() lanza TypeError ("Failed to fetch") ante fallo de red,
+        // servidor caído o timeout del serverless sin respuesta.
+        setError(
+          "No se pudo conectar con el servidor. Verifica que la app esté en ejecución y tu conexión a internet, luego reintenta."
+        );
+      } else {
+        setError(
+          err instanceof Error ? err.message : "Error inesperado al generar"
+        );
+      }
     } finally {
+      clearTimeout(timeoutId);
       setIsGenerating(false);
     }
   };
@@ -91,11 +113,15 @@ export function DesignPicker({
             <Sparkles className="h-10 w-10 mx-auto mb-3 text-primary/60" />
             <p className="text-sm text-muted-foreground mb-4">
               ¿No tienes diseño? Nuestra IA puede generar 1 diseño profesional
-              basado en la descripción de tu proyecto.
+              de la home basado en la descripción de tu proyecto.
             </p>
-            <Button onClick={generateDesigns} variant="outline">
+            <Button
+              onClick={generateDesigns}
+              variant="outline"
+              disabled={isGenerating}
+            >
               <Sparkles className="h-4 w-4 mr-2" />
-              Generar diseños con IA
+              Generar diseño con IA
             </Button>
           </div>
 
@@ -113,10 +139,10 @@ export function DesignPicker({
           >
             <Loader2 className="h-12 w-12 mx-auto text-primary" />
           </motion.div>
-          <p className="text-lg font-medium mt-4">Generando diseños...</p>
+          <p className="text-lg font-medium mt-4">Generando diseño...</p>
           <p className="text-sm text-muted-foreground mt-1">
-            La IA está creando tu diseño profesional. Esto puede tomar 1-2
-            minutos.
+            La IA está creando el diseño de tu home. Esto puede tomar hasta 1
+            minuto.
           </p>
         </div>
       )}
@@ -211,9 +237,10 @@ export function DesignPicker({
                 onClick={generateDesigns}
                 variant="outline"
                 className="flex-1"
+                disabled={isGenerating}
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Regenerar
+                Regenerar diseño
               </Button>
               <Button onClick={onSkip} variant="ghost" className="flex-1">
                 Omitir

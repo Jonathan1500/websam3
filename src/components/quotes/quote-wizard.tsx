@@ -634,7 +634,7 @@ function StepDesign({
       {showDesignPicker && description.length < 20 && (
         <div className="p-4 rounded-lg bg-secondary/30 border border-border text-sm text-muted-foreground">
           Completa la descripción del proyecto en el paso 1 para poder generar
-          diseños con IA.
+          el diseño con IA.
         </div>
       )}
     </div>
