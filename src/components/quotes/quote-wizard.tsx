@@ -30,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useQuoteForm, TOTAL_STEPS } from "@/hooks/use-quote-form";
 
@@ -47,16 +46,6 @@ const services = [
   { id: "ia", label: "IA", icon: Brain },
   { id: "mantenimiento", label: "Mantenimiento", icon: Wrench },
   { id: "otro", label: "Otro", icon: HelpCircle },
-];
-
-const budgetRanges = [
-  "Menos de $500",
-  "$500 - $1,000",
-  "$1,000 - $3,000",
-  "$3,000 - $5,000",
-  "$5,000 - $10,000",
-  "$10,000+",
-  "No estoy seguro",
 ];
 
 const deadlineOptions = [
@@ -110,6 +99,8 @@ export function QuoteWizard() {
     isSubmitting,
     submitSuccess,
     submitError,
+    quoteId,
+    estimate,
     updateField,
     nextStep,
     prevStep,
@@ -164,6 +155,10 @@ export function QuoteWizard() {
     });
 
   if (submitSuccess) {
+    const successUrl = quoteId
+      ? `/cotizar/exito?id=${encodeURIComponent(quoteId)}`
+      : "/cotizar/exito";
+
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <motion.div
@@ -178,8 +173,21 @@ export function QuoteWizard() {
           Hemos recibido tu solicitud. Te contactaremos pronto con una propuesta
           detallada.
         </p>
+
+        {estimate && (
+          <div className="mt-6 p-6 rounded-xl border border-border bg-secondary/30 max-w-sm w-full">
+            <p className="text-sm text-muted-foreground mb-2">Estimación inicial</p>
+            <p className="text-2xl font-bold text-primary">
+              Q{estimate.price_min.toLocaleString()} - Q{estimate.price_max.toLocaleString()}
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {estimate.hours_min} - {estimate.hours_max} horas estimadas
+            </p>
+          </div>
+        )}
+
         <a
-          href="/cotizar/exito"
+          href={successUrl}
           className="inline-flex items-center justify-center gap-2 h-10 px-5 py-2 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all duration-200 mt-8"
         >
           Ver detalles
@@ -252,26 +260,19 @@ export function QuoteWizard() {
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
             {currentStep === 1 && (
-              <StepService
-                selected={formData.service}
-                onSelect={(v) => updateField("service", v)}
-                error={errors.service}
-              />
-            )}
-            {currentStep === 2 && (
               <StepDescription
                 value={formData.description}
                 onChange={(v) => updateField("description", v)}
                 error={errors.description}
               />
             )}
-            {currentStep === 3 && (
+            {currentStep === 2 && (
               <StepFeatures
                 value={formData.features}
                 onChange={(v) => updateField("features", v)}
               />
             )}
-            {currentStep === 4 && (
+            {currentStep === 3 && (
               <StepDesign
                 hasDesign={formData.hasDesign}
                 details={formData.designDetails}
@@ -280,7 +281,7 @@ export function QuoteWizard() {
                 error={errors.hasDesign}
               />
             )}
-            {currentStep === 5 && (
+            {currentStep === 4 && (
               <StepHosting
                 option={formData.hostingOption}
                 details={formData.hostingDetails}
@@ -289,21 +290,14 @@ export function QuoteWizard() {
                 error={errors.hostingOption}
               />
             )}
-            {currentStep === 6 && (
-              <StepBudget
-                selected={formData.budget}
-                onSelect={(v) => updateField("budget", v)}
-                error={errors.budget}
-              />
-            )}
-            {currentStep === 7 && (
+            {currentStep === 5 && (
               <StepDeadline
                 selected={formData.deadline}
                 onSelect={(v) => updateField("deadline", v)}
                 error={errors.deadline}
               />
             )}
-            {currentStep === 8 && (
+            {currentStep === 6 && (
               <StepContact
                 name={formData.name}
                 company={formData.company}
@@ -318,7 +312,7 @@ export function QuoteWizard() {
                 errors={errors}
               />
             )}
-            {currentStep === 9 && (
+            {currentStep === 7 && (
               <StepFiles
                 files={formData.files}
                 onDrop={onDrop}
@@ -327,6 +321,13 @@ export function QuoteWizard() {
                 getRootProps={getRootProps}
                 getInputProps={getInputProps}
                 fileRejections={fileRejections}
+              />
+            )}
+            {currentStep === 8 && (
+              <StepService
+                selected={formData.service}
+                onSelect={(v) => updateField("service", v)}
+                error={errors.service}
               />
             )}
           </motion.div>
@@ -377,7 +378,7 @@ export function QuoteWizard() {
   );
 }
 
-/* ─── Step 1: Service Selection ─── */
+/* ─── Step 8: Tech Stack ─── */
 function StepService({
   selected,
   onSelect,
@@ -389,9 +390,9 @@ function StepService({
 }) {
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-2">¿Qué servicio necesitas?</h2>
+      <h2 className="text-2xl font-bold mb-2">Stack tecnológico</h2>
       <p className="text-muted-foreground mb-6">
-        Selecciona el tipo de proyecto o servicio que buscas.
+        Selecciona la tecnología o plataforma para tu proyecto.
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {services.map((svc) => {
@@ -438,7 +439,7 @@ function StepService({
   );
 }
 
-/* ─── Step 2: Project Description ─── */
+/* ─── Step 1: Project Description ─── */
 function StepDescription({
   value,
   onChange,
@@ -478,7 +479,7 @@ function StepDescription({
   );
 }
 
-/* ─── Step 3: Features ─── */
+/* ─── Step 2: Features ─── */
 function StepFeatures({
   value,
   onChange,
@@ -503,7 +504,7 @@ function StepFeatures({
   );
 }
 
-/* ─── Step 4: Design ─── */
+/* ─── Step 3: Design ─── */
 function StepDesign({
   hasDesign,
   details,
@@ -588,7 +589,7 @@ function StepDesign({
   );
 }
 
-/* ─── Step 5: Domain/Hosting ─── */
+/* ─── Step 4: Domain/Hosting ─── */
 function StepHosting({
   option,
   details,
@@ -674,57 +675,7 @@ function StepHosting({
   );
 }
 
-/* ─── Step 6: Budget ─── */
-function StepBudget({
-  selected,
-  onSelect,
-  error,
-}: {
-  selected: string;
-  onSelect: (v: string) => void;
-  error?: string;
-}) {
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-2">Presupuesto estimado</h2>
-      <p className="text-muted-foreground mb-6">
-        Selecciona el rango de presupuesto que mejor se ajuste a tu proyecto.
-      </p>
-      <div className="space-y-3">
-        {budgetRanges.map((range) => (
-          <button
-            key={range}
-            type="button"
-            onClick={() => onSelect(range)}
-            className={cn(
-              "w-full text-left p-4 rounded-xl border-2 transition-all duration-200",
-              selected === range
-                ? "border-primary bg-primary/5 shadow-sm"
-                : "border-border hover:border-primary/30 hover:bg-secondary/50"
-            )}
-          >
-            <span
-              className={cn(
-                "text-sm font-medium",
-                selected === range ? "text-primary" : "text-foreground"
-              )}
-            >
-              {range}
-            </span>
-          </button>
-        ))}
-      </div>
-      {error && (
-        <p className="mt-3 text-sm text-destructive flex items-center gap-1">
-          <AlertCircle className="h-3.5 w-3.5" />
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ─── Step 7: Deadline ─── */
+/* ─── Step 5: Deadline ─── */
 function StepDeadline({
   selected,
   onSelect,
@@ -774,7 +725,7 @@ function StepDeadline({
   );
 }
 
-/* ─── Step 8: Contact Info ─── */
+/* ─── Step 6: Contact Info ─── */
 function StepContact({
   name,
   company,
@@ -877,7 +828,7 @@ function StepContact({
   );
 }
 
-/* ─── Step 9: Files ─── */
+/* ─── Step 7: Files ─── */
 function StepFiles({
   files,
   onDrop,

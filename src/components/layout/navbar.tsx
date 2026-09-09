@@ -7,12 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, ArrowRight } from "lucide-react";
 
 const navLinks = [
-  { href: "#servicios", label: "Servicios" },
-  { href: "#soluciones", label: "Soluciones" },
-  { href: "#proceso", label: "Proceso" },
-  { href: "#proyectos", label: "Proyectos" },
-  { href: "#ia", label: "IA" },
-  { href: "#contacto", label: "Contacto" },
+  { href: "/servicios", label: "Servicios" },
+  { href: "/proceso", label: "Proceso" },
+  { href: "/proyectos", label: "Proyectos" },
+  { href: "/contacto", label: "Contacto" },
 ];
 
 export function Navbar() {

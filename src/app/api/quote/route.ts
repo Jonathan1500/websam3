@@ -2,6 +2,42 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 
+const HOURLY_RATE = 75; // GTQ per hour
+
+const serviceHourEstimates: Record<string, { min: number; max: number }> = {
+  wordpress: { min: 20, max: 60 },
+  woocommerce: { min: 40, max: 120 },
+  plugin: { min: 30, max: 80 },
+  tema: { min: 25, max: 70 },
+  laravel: { min: 40, max: 150 },
+  nextjs: { min: 40, max: 120 },
+  fullstack: { min: 80, max: 300 },
+  api: { min: 20, max: 80 },
+  automatizacion: { min: 30, max: 100 },
+  ia: { min: 40, max: 150 },
+  mantenimiento: { min: 10, max: 40 },
+  otro: { min: 20, max: 80 },
+};
+
+function estimateHours(
+  service: string,
+  features: string | null | undefined
+): { min: number; max: number } {
+  const base = serviceHourEstimates[service] || { min: 20, max: 80 };
+  let multiplier = 1;
+
+  if (features) {
+    const featureCount = features.split(",").filter((f) => f.trim()).length;
+    if (featureCount > 5) multiplier = 1.5;
+    else if (featureCount > 3) multiplier = 1.25;
+  }
+
+  return {
+    min: Math.round(base.min * multiplier),
+    max: Math.round(base.max * multiplier),
+  };
+}
+
 const quoteRequestSchema = z.object({
   service: z.string().min(1),
   description: z.string().min(20),
@@ -161,15 +197,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const hoursEstimate = estimateHours(data.service, data.features);
+    const priceMin = hoursEstimate.min * HOURLY_RATE;
+    const priceMax = hoursEstimate.max * HOURLY_RATE;
+    const avgTotal = Math.round((priceMin + priceMax) / 2);
+
     const { data: quote, error: quoteError } = await supabase
       .from("quotes")
       .insert({
         lead_id: lead.id,
         status: "draft",
-        subtotal: 0,
+        subtotal: avgTotal,
         discount: 0,
         tax: 0,
-        total: 0,
+        total: avgTotal,
+        estimated_hours_min: hoursEstimate.min,
+        estimated_hours_max: hoursEstimate.max,
         notes: `Presupuesto solicitado: ${data.budget} | Plazo: ${data.deadline}`,
         valid_until: new Date(
           Date.now() + 30 * 24 * 60 * 60 * 1000
@@ -189,9 +232,9 @@ export async function POST(request: NextRequest) {
     await supabase.from("quote_items").insert({
       quote_id: quote.id,
       description: `Proyecto: ${data.service} - ${data.deadline}`,
-      hours: 0,
-      rate: 0,
-      amount: 0,
+      hours: Math.round((hoursEstimate.min + hoursEstimate.max) / 2),
+      rate: HOURLY_RATE,
+      amount: avgTotal,
     });
 
     return Response.json(
@@ -200,6 +243,13 @@ export async function POST(request: NextRequest) {
         leadId: lead.id,
         quoteId: quote.id,
         quoteNumber: quote.quote_number,
+        estimate: {
+          hours_min: hoursEstimate.min,
+          hours_max: hoursEstimate.max,
+          price_min: priceMin,
+          price_max: priceMax,
+          currency: "GTQ" as const,
+        },
       },
       { status: 201 }
     );

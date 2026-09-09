@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Settings,
-  Code2,
   Server,
   Layers,
   Brain,
@@ -32,7 +31,7 @@ const services = [
     title: "WordPress",
     description:
       "Desde administración y mantenimiento hasta desarrollo avanzado de plugins, temas personalizados y WooCommerce.",
-    href: "/#wordpress",
+    href: "/servicios/wordpress",
     badge: "CMS",
     items: [
       "Plugins y temas personalizados",
@@ -46,7 +45,7 @@ const services = [
     title: "Laravel",
     description:
       "Aplicaciones empresariales construidas desde cero: APIs RESTful, dashboards, autenticación, roles y permisos.",
-    href: "/#laravel",
+    href: "/servicios/laravel",
     badge: "BACKEND",
     items: [
       "Sistemas empresariales",
@@ -60,7 +59,7 @@ const services = [
     title: "Next.js",
     description:
       "Aplicaciones web modernas, rápidas y escalables con SSR, TypeScript, Tailwind CSS y Supabase.",
-    href: "/#nextjs",
+    href: "/servicios/nextjs",
     badge: "FULLSTACK",
     items: [
       "SaaS platforms",
@@ -74,7 +73,7 @@ const services = [
     title: "Inteligencia Artificial",
     description:
       "Integración de IA en tus procesos: chatbots, asistentes virtuales, análisis de documentos, RAG y generación de contenido.",
-    href: "/#ia",
+    href: "/servicios/ia",
     badge: "AI",
     items: [
       "AI Assistants y Chatbots",
@@ -88,27 +87,13 @@ const services = [
     title: "Automatización",
     description:
       "Convierte procesos manuales en sistemas automáticos: leads, cotizaciones, reportes, notificaciones e integraciones.",
-    href: "/#automatizacion",
+    href: "/servicios/automatizacion",
     badge: "AUTOMATION",
     items: [
       "Captura y análisis de leads",
       "Workflows automatizados",
       "Notificaciones inteligentes",
       "Integraciones entre plataformas",
-    ],
-  },
-  {
-    icon: Code2,
-    title: "Full Stack",
-    description:
-      "Desarrollo completo de frontend a backend: Next.js, Laravel, bases de datos, infraestructura e integraciones.",
-    href: "/#fullstack",
-    badge: "STACK",
-    items: [
-      "Frontend: Next.js, TypeScript, Tailwind",
-      "Backend: Laravel, PHP, Node.js",
-      "Database: Supabase, PostgreSQL, MySQL",
-      "Infrastructure: Vercel, Cloudflare",
     ],
   },
 ];
@@ -164,7 +149,7 @@ export default function ServiciosPage() {
                     </ul>
                     <div className="mt-4">
                       <span className="inline-flex items-center gap-1 text-sm font-medium text-primary group-hover:gap-2 transition-all">
-                        Ver sección
+                        Ver detalles
                         <ArrowRight className="h-4 w-4" />
                       </span>
                     </div>

@@ -3,16 +3,16 @@ import { siteConfig } from "@/lib/config";
 
 const footerLinks = {
   servicios: [
-    { label: "WordPress", href: "#wordpress" },
-    { label: "Laravel", href: "#laravel" },
-    { label: "Next.js", href: "#nextjs" },
-    { label: "IA", href: "#ia" },
-    { label: "Automatización", href: "#automatizacion" },
+    { label: "WordPress", href: "/servicios/wordpress" },
+    { label: "Laravel", href: "/servicios/laravel" },
+    { label: "Next.js", href: "/servicios/nextjs" },
+    { label: "IA", href: "/servicios/ia" },
+    { label: "Automatización", href: "/servicios/automatizacion" },
   ],
   empresa: [
-    { label: "Proceso", href: "#proceso" },
-    { label: "Proyectos", href: "#proyectos" },
-    { label: "Contacto", href: "#contacto" },
+    { label: "Proceso", href: "/proceso" },
+    { label: "Proyectos", href: "/proyectos" },
+    { label: "Contacto", href: "/contacto" },
   ],
   legal: [
     { label: "Privacidad", href: "/privacidad" },

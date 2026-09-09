@@ -1,20 +1,47 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
-import { CheckCircle, ArrowRight, MessageCircle, Home } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  CheckCircle,
+  ArrowRight,
+  MessageCircle,
+  Home,
+  Download,
+  Send,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/config";
 
-export default function QuoteSuccessPage() {
+function QuoteSuccessContent() {
+  const searchParams = useSearchParams();
+  const quoteId = searchParams.get("id");
+
   return (
     <main className="min-h-screen pt-24 pb-16 px-4">
       <div className="mx-auto max-w-lg text-center">
         <div className="mb-8">
-          <CheckCircle className="h-20 w-20 text-emerald-500 mx-auto mb-6" />
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15 }}
+          >
+            <CheckCircle className="h-20 w-20 text-emerald-500 mx-auto mb-6" />
+          </motion.div>
           <h1 className="text-3xl font-bold tracking-tight mb-3">
             ¡Solicitud Enviada!
           </h1>
           <p className="text-muted-foreground text-lg">
             Hemos recibido los detalles de tu proyecto. Te contactaremos pronto.
           </p>
+          {quoteId && (
+            <p className="text-sm text-muted-foreground mt-2">
+              Cotización #<span className="font-mono font-medium">{quoteId.slice(0, 8).toUpperCase()}</span>
+            </p>
+          )}
         </div>
 
         <Card className="text-left mb-8">
@@ -64,26 +91,86 @@ export default function QuoteSuccessPage() {
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center gap-2 h-10 px-5 py-2 rounded-lg text-sm font-medium border border-border bg-transparent hover:bg-secondary hover:text-secondary-foreground transition-all duration-200"
-          >
-            <Home className="h-4 w-4" />
-            Volver al inicio
-          </Link>
-          <a
-            href={siteConfig.telegram.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 h-10 px-5 py-2 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all duration-200"
-          >
-            <MessageCircle className="h-4 w-4" />
-            Contactar por Telegram
-            <ArrowRight className="h-4 w-4" />
-          </a>
+        <div className="flex flex-col gap-3 justify-center">
+          {quoteId && (
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                asChild
+                variant="outline"
+                className="flex-1"
+              >
+                <a
+                  href={`/api/quote/pdf?id=${encodeURIComponent(quoteId)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download className="h-4 w-4" />
+                  Descargar Cotización PDF
+                </a>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="flex-1"
+              >
+                <a
+                  href={`https://t.me/${siteConfig.telegram.botUsername}?text=${encodeURIComponent(`Hola! Quiero enviar la cotización #${quoteId.slice(0, 8).toUpperCase()} por Telegram`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Send className="h-4 w-4" />
+                  Enviar por Telegram
+                </a>
+              </Button>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              asChild
+              variant="outline"
+            >
+              <Link href="/">
+                <Home className="h-4 w-4" />
+                Volver al inicio
+              </Link>
+            </Button>
+            <Button
+              asChild
+            >
+              <a
+                href={siteConfig.telegram.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Contactar por Telegram
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </Button>
+          </div>
         </div>
       </div>
     </main>
+  );
+}
+
+export default function QuoteSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen pt-24 pb-16 px-4">
+          <div className="mx-auto max-w-lg text-center">
+            <div className="animate-pulse">
+              <div className="h-20 w-20 bg-emerald-500/20 rounded-full mx-auto mb-6" />
+              <div className="h-8 bg-muted rounded w-48 mx-auto mb-3" />
+              <div className="h-5 bg-muted rounded w-64 mx-auto" />
+            </div>
+          </div>
+        </main>
+      }
+    >
+      <QuoteSuccessContent />
+    </Suspense>
   );
 }

@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { PortfolioSection } from "@/components/sections/portfolio";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Proyectos",
+  description:
+    "Portafolio de proyectos: e-commerce, CRM empresarial, SaaS dashboards, sistemas de IA y automatización de procesos.",
+  openGraph: {
+    title: "Proyectos | SamDevGT",
+    description: "Portafolio de proyectos y soluciones desarrolladas.",
+  },
+};
+
+export default function ProyectosPage() {
+  return (
+    <>
+      <Navbar />
+      <main className="flex-1">
+        <section className="pt-24 pb-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+            <p className="text-xs font-mono text-muted-foreground tracking-widest mb-4">
+              PORTAFOLIO
+            </p>
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-4">
+              Proyectos
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Ejemplos de proyectos que ilustran mi enfoque y capacidades.
+            </p>
+          </div>
+        </section>
+
+        <PortfolioSection />
+
+        <section className="py-20 lg:py-32">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+            <p className="text-muted-foreground mb-6">
+              ¿Tienes un proyecto en mente?
+            </p>
+            <Button size="lg" asChild>
+              <Link href="/cotizar">
+                Solicitar cotizacion
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}

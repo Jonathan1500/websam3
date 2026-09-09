@@ -31,10 +31,6 @@ const hostingSchema = z.object({
   hostingDetails: z.string().optional(),
 });
 
-const budgetSchema = z.object({
-  budget: z.string().min(1, "Selecciona un rango de presupuesto"),
-});
-
 const deadlineSchema = z.object({
   deadline: z.string().min(1, "Selecciona un plazo"),
 });
@@ -67,7 +63,6 @@ export type QuoteFormData = {
   designDetails: string;
   hostingOption: "both" | "domain" | "hosting" | "none" | "";
   hostingDetails: string;
-  budget: string;
   deadline: string;
   name: string;
   company: string;
@@ -85,7 +80,6 @@ const initialFormData: QuoteFormData = {
   designDetails: "",
   hostingOption: "",
   hostingDetails: "",
-  budget: "",
   deadline: "",
   name: "",
   company: "",
@@ -96,18 +90,25 @@ const initialFormData: QuoteFormData = {
 };
 
 const schemas = [
-  serviceSchema,
   descriptionSchema,
   featuresSchema,
   designSchema,
   hostingSchema,
-  budgetSchema,
   deadlineSchema,
   contactSchema,
   filesSchema,
+  serviceSchema,
 ];
 
-export const TOTAL_STEPS = 9;
+export const TOTAL_STEPS = 8;
+
+export interface QuoteEstimate {
+  hours_min: number;
+  hours_max: number;
+  price_min: number;
+  price_max: number;
+  currency: string;
+}
 
 export function useQuoteForm() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -116,6 +117,8 @@ export function useQuoteForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [quoteId, setQuoteId] = useState<string | null>(null);
+  const [estimate, setEstimate] = useState<QuoteEstimate | null>(null);
 
   const updateField = useCallback(
     <K extends keyof QuoteFormData>(field: K, value: QuoteFormData[K]) => {
@@ -188,7 +191,6 @@ export function useQuoteForm() {
         designDetails: formData.designDetails || null,
         hostingOption: formData.hostingOption,
         hostingDetails: formData.hostingDetails || null,
-        budget: formData.budget,
         deadline: formData.deadline,
         contact: {
           name: formData.name,
@@ -216,6 +218,13 @@ export function useQuoteForm() {
         throw new Error(result.error || "Error al enviar la cotización");
       }
 
+      if (result.quoteId) {
+        setQuoteId(result.quoteId);
+      }
+      if (result.estimate) {
+        setEstimate(result.estimate);
+      }
+
       setSubmitSuccess(true);
       return true;
     } catch (err) {
@@ -235,6 +244,8 @@ export function useQuoteForm() {
     isSubmitting,
     submitSuccess,
     submitError,
+    quoteId,
+    estimate,
     updateField,
     nextStep,
     prevStep,

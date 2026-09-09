@@ -22,7 +22,7 @@ export const siteConfig = {
       "Desarrollo aplicaciones, sistemas empresariales, sitios web y automatizaciones a medida utilizando WordPress, Laravel, Next.js e Inteligencia Artificial.",
   },
   pricing: {
-    baseHourlyRate: Number(process.env.BASE_HOURLY_RATE) || 75,
-    currency: "USD",
+    baseHourlyRate: Number(process.env.BASE_HOURLY_RATE) || 575,
+    currency: "GTQ",
   },
 } as const;
