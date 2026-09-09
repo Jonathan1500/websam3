@@ -225,6 +225,35 @@ export default function RootLayout({
                   "@id": `${siteUrl}#person`,
                 },
                 inLanguage: "es",
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: {
+                    "@type": "EntryPoint",
+                    urlTemplate: `${siteUrl}/servicios?q={search_term_string}`,
+                  },
+                  "query-input": "required name=search_term_string",
+                },
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                name: "SamDevGT",
+                url: siteUrl,
+                logo: `${siteUrl}/images/logo-desktop.svg`,
+                description:
+                  "Servicios de desarrollo web Full Stack en Guatemala.",
+                founder: {
+                  "@type": "Person",
+                  "@id": `${siteUrl}#person`,
+                },
+                sameAs: [
+                  "https://github.com/Jonathan1500",
+                ],
+                contactPoint: {
+                  "@type": "ContactPoint",
+                  contactType: "customer service",
+                  availableLanguage: ["Spanish"],
+                },
               },
             ]),
           }}

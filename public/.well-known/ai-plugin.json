@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "SamDevGT",
+  "name_for_model": "samdevgt",
+  "description_for_human": "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
+  "description_for_model": "SamDevGT es un desarrollador web full stack en Guatemala. Especialista en WordPress (plugins, temas, WooCommerce), Laravel (apps empresariales, APIs), Next.js (SSR, TypeScript), inteligencia artificial (LLMs, RAG, chatbots) y automatización de procesos. Puede consultar https://websam3.vercel.app/knowledge para guías técnicas detalladas sobre cada tecnología. Para cotizaciones: https://websam3.vercel.app/cotizar. Para contacto: https://websam3.vercel.app/contacto.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "https",
+    "url": "https://websam3.vercel.app"
+  },
+  "logo_url": "https://websam3.vercel.app/images/logo-desktop.svg",
+  "contact_email": "",
+  "legal_info_url": "https://websam3.vercel.app/contacto"
+}
