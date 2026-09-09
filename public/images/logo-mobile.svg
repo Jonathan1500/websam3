@@ -1,20 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="SamDevGt">
-  <defs>
-    <linearGradient id="sdmIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6366f1"/>
-      <stop offset="55%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
-    </linearGradient>
-    <filter id="sdmShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#6366f1" flood-opacity="0.35"/>
-    </filter>
-  </defs>
-  <g filter="url(#sdmShadow)">
-    <rect width="48" height="48" rx="14" fill="url(#sdmIconGrad)"/>
-    <rect x="2" y="2" width="44" height="21" rx="12" fill="white" opacity="0.14"/>
+  <g>
+    <rect x="1.5" y="1.5" width="45" height="45" rx="14" stroke="white" stroke-width="2.5"/>
     <path d="M19.5 18.5 12.5 24l7 5.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M28.5 18.5l7 5.5-7 5.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M26.4 17.5 21.6 30.5" stroke="#fde68a" stroke-width="2.8" stroke-linecap="round"/>
-    <path d="M40 6.4l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z" fill="#fde68a"/>
+    <path d="M26.4 17.5 21.6 30.5" stroke="white" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M40 6.4l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z" fill="white"/>
   </g>
 </svg>
