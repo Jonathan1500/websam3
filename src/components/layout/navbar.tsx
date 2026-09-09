@@ -10,6 +10,7 @@ import { Menu, X, ArrowRight } from "lucide-react";
 const navLinks = [
   { href: "/", label: "Inicio" },
   { href: "/servicios", label: "Servicios" },
+  { href: "/sobre-mi", label: "Sobre mí" },
   { href: "/proceso", label: "Proceso" },
   { href: "/proyectos", label: "Proyectos" },
   { href: "/contacto", label: "Contacto" },

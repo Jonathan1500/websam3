@@ -4,15 +4,18 @@
 
 ## About
 
-SamDevGT es un desarrollador web Full Stack con sede en Guatemala. Su trabajo combina desarrollo web tradicional con inteligencia artificial: sitios web, aplicaciones empresariales, tiendas en línea con WooCommerce, sistemas Laravel, aplicaciones Next.js, integraciones API y automatización de procesos empresariales.
+SamDevGT es la marca profesional de Jonathan Motta, desarrollador web Full Stack con sede en Guatemala (Software Engineer II, con especialización en WordPress y Laravel). Su trabajo combina desarrollo web tradicional con inteligencia artificial: sitios web, aplicaciones empresariales, tiendas en línea con WooCommerce, sistemas Laravel, aplicaciones Next.js, integraciones API y automatización de procesos empresariales.
 
 - Marca: SamDevGT
+- Nombre: Jonathan Motta
 - Rol: Full Stack Developer + AI Solutions
 - Ubicación: Guatemala
 - Modalidad: remoto disponible
 - Idioma del sitio: español
 - Sitio: https://websam3.vercel.app/
+- Sobre mí: https://websam3.vercel.app/sobre-mi
 - GitHub: https://github.com/Jonathan1500
+- LinkedIn: https://www.linkedin.com/in/jonathan-motta-72283823
 
 ## Services
 
@@ -113,7 +116,9 @@ Página de posicionamiento local con preguntas frecuentes y catálogo de servici
 
 - Contacto directo: https://websam3.vercel.app/contacto
 - Solicitar cotización: https://websam3.vercel.app/cotizar
+- Sobre mí: https://websam3.vercel.app/sobre-mi
 - GitHub: https://github.com/Jonathan1500
+- LinkedIn: https://www.linkedin.com/in/jonathan-motta-72283823
 
 ## Important URLs
 

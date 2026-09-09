@@ -20,6 +20,18 @@ Base: https://websam3.vercel.app/ · Stack: Next.js 16 App Router
 | `SEARCH-ENGINES.md` | Bing Webmaster + otros buscadores (Fase 21) |
 | `LLM-GEO.md` | Estrategia GEO/LLM (Fase 28) |
 
+## Actualización 2026-09-09 — `/sobre-mi` + LinkedIn real
+
+- `src/app/sobre-mi/page.tsx`: H1 único, Quién soy / Experiencia (5 roles reales
+  del perfil) / Tecnologías / Cómo trabajo, CTAs a `/cotizar` y `/contacto`,
+  `WebPageJsonLd` + `Person` propio (`@id …/sobre-mi#person`, `sameAs` con
+  LinkedIn + GitHub + sitio, enlace `rel="me"`).
+- LinkedIn `https://www.linkedin.com/in/jonathan-motta-72283823` en
+  `siteConfig.social`, footer, `sameAs` global y `llms.txt`/`llms-full.txt`;
+  `alternateName: Jonathan Motta` y `knowsAbout` ampliado (FilamentPHP, jQuery,
+  Elementor) en Person. Fuente: perfil público indexado (LinkedIn bloquea
+  lectura directa con 999); sin datos inventados.
+
 ## Archivos modificados
 
 | Archivo | Cambio |

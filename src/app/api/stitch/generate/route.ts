@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { persistDesignImage } from "@/services/design-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,12 +18,29 @@ const GenerateDesignSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9-]+$/)
     .optional(),
+  // Token del intento (para nombrar el archivo permanente). Opcional.
+  jobToken: z
+    .string()
+    .regex(/^[A-Za-z0-9-]{8,64}$/)
+    .optional(),
+  // Estilo base elegido por el usuario (ver STYLE_PRESETS en design-picker).
+  style: z.string().max(30).optional(),
 });
+
+const STYLE_PROMPTS: Record<string, string> = {
+  moderno:
+    "Visual style: dark modern theme, near-black background, violet-to-cyan gradient accents, glassmorphism cards, bold contemporary typography",
+  corporativo:
+    "Visual style: clean light corporate theme, white background, navy blue accents, generous whitespace, trustworthy professional layout, crisp sans-serif typography",
+  vibrante:
+    "Visual style: vibrant creative theme, bold saturated colors with warm orange-magenta accents, playful shapes, energetic hero, expressive typography",
+};
 
 function buildHomePrompt(
   description: string,
   features?: string,
-  service?: string
+  service?: string,
+  style?: string
 ): string {
   const parts: string[] = [];
 
@@ -59,6 +77,10 @@ function buildHomePrompt(
       "\n- Conversion-focused, visually appealing" +
       "\n- Spanish language content"
   );
+
+  if (style && STYLE_PROMPTS[style]) {
+    parts.push(`\n\n${STYLE_PROMPTS[style]}`);
+  }
 
   return parts.join("");
 }
@@ -99,7 +121,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { description, features, service, projectId } = validationResult.data;
+    const { description, features, service, projectId, jobToken, style } =
+      validationResult.data;
 
     const apiKey = process.env.STITCH_API_KEY;
     if (!apiKey) {

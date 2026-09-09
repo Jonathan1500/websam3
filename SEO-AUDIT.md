@@ -47,7 +47,7 @@ Fecha: 2026-09-09 · Sitio: https://websam3.vercel.app/
 `/casos-de-estudio`, `/casos-de-estudio/[slug]`, `/knowledge`,
 `/knowledge/wordpress`, `/knowledge/laravel`, `/knowledge/nextjs`,
 `/knowledge/inteligencia-artificial`, `/knowledge/automatizacion`,
-`/knowledge/woocommerce`, `/privacidad`, `/terminos`
+`/knowledge/woocommerce`, `/privacidad`, `/terminos`, `/sobre-mi`
 
 ## Rutas no indexables (correcto)
 
@@ -69,7 +69,19 @@ Fecha: 2026-09-09 · Sitio: https://websam3.vercel.app/
 
 ## Pendiente (requiere al propietario)
 
-- Página "Sobre mí" (`/sobre-mi`): no existe; no se creó automáticamente. El contenido about vive en home + `/proceso` + knowledge base.
-- LinkedIn real: si existe perfil oficial, agregarlo a `siteConfig.social` + `sameAs` + footer.
 - Analítica (GA/Plausible/Umami) y Search Console: ver `SEARCH-CONSOLE.md`.
 - OG con fotografía/diseño de marca profesional (el actual es placeholder generado, válido pero básico).
+
+## Actualización 2026-09-09 — página Sobre mí + LinkedIn
+
+- Creada `/sobre-mi` (Jonathan Motta — SamDevGT) con datos reales del
+  [perfil de LinkedIn](https://www.linkedin.com/in/jonathan-motta-72283823)
+  (lectura directa bloqueada por LinkedIn —error 999—; datos obtenidos de la
+  versión pública indexada: nombre, titular Software Engineer II, resumen
+  profesional, roles y empresas). Sin años de experiencia, certificaciones ni
+  métricas inventadas: solo roles, empresas y stack declarados en el perfil.
+- LinkedIn real integrado en `siteConfig.social`, footer, `sameAs` (Person y
+  Organization), `alternateName: Jonathan Motta` en Person, `llms.txt` y
+  `llms-full.txt`. Enlace con `rel="me"` en `/sobre-mi` para verificación
+  de identidad bidireccional.
+- `/sobre-mi` agregada a navbar, footer, sitemap (0.8) y enlazado interno.

@@ -10,8 +10,8 @@ export const siteConfig = {
   },
   social: {
     // Solo perfiles reales y verificables. No agregar URLs inventadas.
-    // LinkedIn/Twitter pendientes de confirmación del propietario.
     github: "https://github.com/Jonathan1500",
+    linkedin: "https://www.linkedin.com/in/jonathan-motta-72283823",
   },
   branding: {
     tagline: "Desarrollador Web Full Stack + Soluciones con IA",

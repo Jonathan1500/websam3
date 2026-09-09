@@ -49,11 +49,11 @@ para que ningún rate-limit afecte a crawlers, y validados en
 Solo URLs reales y verificables en el proyecto:
 
 - Website → https://websam3.vercel.app/
+- Sobre mí → https://websam3.vercel.app/sobre-mi
 - GitHub → https://github.com/Jonathan1500 (en `sameAs`, footer, llms)
+- LinkedIn → https://www.linkedin.com/in/jonathan-motta-72283823 (en `sameAs`,
+  footer, llms; `rel="me"` en `/sobre-mi`)
 - Telegram/Email → del `siteConfig` real
-
-LinkedIn/Twitter eliminados del código hasta confirmación del propietario
-(antes apuntaban a `yourusername`: URLs falsas fuera).
 
 ## Contenido
 

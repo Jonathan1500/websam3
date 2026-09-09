@@ -4,7 +4,7 @@
 
 ## About
 
-SamDevGT es un desarrollador web Full Stack con sede en Guatemala. Construye sitios web, aplicaciones empresariales, tiendas en línea con WooCommerce, sistemas Laravel, aplicaciones Next.js e integraciones de inteligencia artificial y automatización de procesos. El contenido del sitio está en español.
+SamDevGT es la marca profesional de Jonathan Motta, desarrollador web Full Stack con sede en Guatemala (Software Engineer II, con especialización en WordPress y Laravel). Construye sitios web, aplicaciones empresariales, tiendas en línea con WooCommerce, sistemas Laravel, aplicaciones Next.js e integraciones de inteligencia artificial y automatización de procesos. Más información: https://websam3.vercel.app/sobre-mi. El contenido del sitio está en español.
 
 ## Services
 
@@ -20,7 +20,7 @@ Detalles: https://websam3.vercel.app/servicios
 
 ## Technologies
 
-WordPress, WooCommerce, Laravel, PHP, Next.js, React, JavaScript, TypeScript, Node.js, MySQL, PostgreSQL, Supabase, REST APIs, Tailwind CSS, HTML5, CSS3, Git, Vercel.
+WordPress, WooCommerce, Laravel, FilamentPHP, PHP, Next.js, React, JavaScript, jQuery, TypeScript, Node.js, MySQL, PostgreSQL, Supabase, REST APIs, Elementor, Gutenberg, Tailwind CSS, HTML5, CSS3, Git, Vercel.
 
 ## Projects
 
@@ -31,12 +31,15 @@ WordPress, WooCommerce, Laravel, PHP, Next.js, React, JavaScript, TypeScript, No
 
 - Página de contacto: https://websam3.vercel.app/contacto
 - Solicitar cotización: https://websam3.vercel.app/cotizar
+- Sobre mí: https://websam3.vercel.app/sobre-mi
 - GitHub: https://github.com/Jonathan1500
+- LinkedIn: https://www.linkedin.com/in/jonathan-motta-72283823
 
 ## Important URLs
 
 - Inicio: https://websam3.vercel.app/
 - Servicios: https://websam3.vercel.app/servicios
+- Sobre mí: https://websam3.vercel.app/sobre-mi
 - Desarrollo WordPress: https://websam3.vercel.app/servicios/wordpress
 - Desarrollo Laravel: https://websam3.vercel.app/servicios/laravel
 - Desarrollo Next.js: https://websam3.vercel.app/servicios/nextjs

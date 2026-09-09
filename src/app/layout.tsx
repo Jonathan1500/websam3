@@ -115,6 +115,7 @@ export default function RootLayout({
                 "@type": "Person",
                 "@id": `${siteUrl}#person`,
                 name: "SamDevGT",
+                alternateName: "Jonathan Motta",
                 url: siteUrl,
                 image: `${siteUrl}/og-image.png`,
                 jobTitle: "Desarrollador Web Full Stack",
@@ -122,16 +123,20 @@ export default function RootLayout({
                   "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización de procesos.",
                 sameAs: [
                   "https://github.com/Jonathan1500",
+                  "https://www.linkedin.com/in/jonathan-motta-72283823",
                 ],
                 knowsAbout: [
                   "WordPress",
                   "WooCommerce",
                   "Laravel",
+                  "FilamentPHP",
                   "PHP",
                   "JavaScript",
+                  "jQuery",
                   "TypeScript",
                   "Next.js",
                   "React",
+                  "Elementor",
                   "Artificial Intelligence",
                   "Large Language Models",
                   "RAG",
@@ -257,6 +262,7 @@ export default function RootLayout({
                 },
                 sameAs: [
                   "https://github.com/Jonathan1500",
+                  "https://www.linkedin.com/in/jonathan-motta-72283823",
                 ],
                 contactPoint: {
                   "@type": "ContactPoint",

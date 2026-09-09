@@ -11,6 +11,7 @@ const footerLinks = {
     { label: "Automatización", href: "/servicios/automatizacion" },
   ],
   empresa: [
+    { label: "Sobre mí", href: "/sobre-mi" },
     { label: "Proceso", href: "/proceso" },
     { label: "Proyectos", href: "/proyectos" },
     { label: "Contacto", href: "/contacto" },
@@ -105,6 +106,16 @@ export function Footer() {
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   GitHub
+                </a>
+              </li>
+              <li>
+                <a
+                  href={siteConfig.social.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  LinkedIn
                 </a>
               </li>
             </ul>

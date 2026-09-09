@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { persistDesignImage } from "@/services/design-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId") ?? "";
+    const jobToken = searchParams.get("jobToken") ?? projectId;
     const knownIds = new Set(
       (searchParams.get("knownIds") ?? "").split(",").filter(Boolean)
     );
@@ -42,11 +44,14 @@ export async function GET(request: Request) {
     for (const screen of fresh) {
       try {
         const imageUrl = await screen.getImage();
+        // Guardar copia permanente; si falla, usar la URL de Stitch.
+        const storedUrl =
+          (await persistDesignImage(imageUrl, jobToken, screen.id)) || imageUrl;
         designs.push({
           id: screen.id,
           label: "Diseño Home — Moderno y Profesional",
-          desktopUrl: imageUrl,
-          mobileUrl: imageUrl,
+          desktopUrl: storedUrl,
+          mobileUrl: storedUrl,
         });
       } catch (e) {
         console.error("[Stitch API latest] getImage falló:", e);
