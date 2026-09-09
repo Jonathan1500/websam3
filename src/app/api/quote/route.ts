@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { quoteRequestSchema, createQuote } from "@/lib/quote-service";
+import { sendMessage } from "@/telegram/bot";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIP(request);
@@ -42,6 +43,28 @@ export async function POST(request: NextRequest) {
 
   try {
     const created = await createQuote(result.data);
+
+    // Notificar a Telegram admin si está configurado (no bloqueante)
+    const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+    if (adminChatId) {
+      (async () => {
+        try {
+          const data = result.data;
+          const msg = `🆕 <b>Nueva solicitud de cotización</b>\n\n` +
+            `📄 #${created.quoteNumber}\n` +
+            `👤 ${data.contact.name} ${data.contact.company ? `(${data.contact.company})` : ""}\n` +
+            `✉️ ${data.contact.email}\n` +
+            `📱 ${data.contact.phone || "N/A"}\n` +
+            `🛠 Servicio: ${data.service}\n` +
+            `💰 Presupuesto: ${data.budget || "No especificado"}\n` +
+            `⏰ Plazo: ${data.deadline}\n` +
+            `📝 Descripción: ${data.description.slice(0, 200)}${data.description.length > 200 ? "…" : ""}`;
+          await sendMessage(Number(adminChatId), msg, { parse_mode: "HTML" });
+        } catch (tgErr) {
+          console.error("Telegram notification failed:", tgErr);
+        }
+      })();
+    }
 
     return Response.json(
       {

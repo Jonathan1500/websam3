@@ -164,7 +164,17 @@ export async function POST(request: Request) {
     const t1 = Date.now();
     const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
     console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms`);
-    const stitchUrl = await homeScreen.getImage();
+    // Reintentar getImage por si la imagen aún se procesa
+    let stitchUrl = null;
+    for (let i = 0; i < 3; i++) {
+      try {
+        stitchUrl = await homeScreen.getImage();
+        if (stitchUrl) break;
+      } catch {
+        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+      }
+    }
+    if (!stitchUrl) throw new Error("getImage empty after retries");
     // Copia permanente en Storage (si falla, se usa la URL de Stitch).
     const finalUrl =
       (await persistDesignImage(
