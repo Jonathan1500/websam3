@@ -11,61 +11,69 @@ export const IntentSchema = z.enum([
 export type Intent = z.infer<typeof IntentSchema>;
 
 export function getIntentPrompt(message: string) {
-  const systemPrompt = `You are an intent classifier for a web development agency. Analyze the user's message and classify it into one of these categories:
+  const systemPrompt = `Eres un clasificador de intenciones para una agencia de desarrollo web. Analiza el mensaje del usuario y clasificalo en una de estas categorias:
 
-- quote_request: User wants a price estimate or quote for a project
-- service_inquiry: User is asking about services offered, capabilities, or process
-- support: User needs help with an existing project or has a technical issue
-- general: General question or greeting not specific to any project
-- project_discussion: User is discussing project details, features, or requirements
+- quote_request: El usuario quiere un presupuesto o estimacion de precio para un proyecto
+- service_inquiry: El usuario pregunta sobre servicios ofrecidos, capacidades o proceso
+- support: El usuario necesita ayuda con un proyecto existente o tiene un problema tecnico
+- general: Pregunta general o saludo no especifico de ningun proyecto
+- project_discussion: El usuario esta discutiendo detalles del proyecto, caracteristicas o requisitos
 
-Few-shot examples:
+Ejemplos:
 
-Message: "How much would it cost to build an e-commerce site?"
+Mensaje: "Cuanto costaria hacer un sitio de e-commerce?"
 Intent: quote_request
 
-Message: "Do you build mobile apps?"
+Mensaje: "Hacen aplicaciones moviles?"
 Intent: service_inquiry
 
-Message: "Our login page is broken on mobile"
-Intent: support
-
-Message: "Hi, what services do you offer?"
-Intent: service_inquiry
-
-Message: "I need a website for my restaurant with online ordering"
+Mensaje: "Necesito una pagina web para mi restaurante con pedidos en linea"
 Intent: quote_request
 
-Message: "Can you help me understand your development process?"
+Mensaje: "Hola, que servicios ofrecen?"
 Intent: service_inquiry
 
-Message: "The contact form isn't sending emails"
+Mensaje: "Pueden ayudarme a entender su proceso de desarrollo?"
+Intent: service_inquiry
+
+Mensaje: "El formulario de contacto no esta enviando correos"
 Intent: support
 
-Message: "What tech stack do you use for React projects?"
+Mensaje: "Que tecnologias usan para proyectos de React?"
 Intent: service_inquiry
 
-Message: "I want to discuss the feature requirements for my dashboard"
+Mensaje: "Quiero discutir los requisitos de mi dashboard"
 Intent: project_discussion
 
-Message: "Hello, I saw your portfolio"
+Mensaje: "Hola, vi su portafolio"
 Intent: general
 
-Message: "We need to add user authentication to our existing app"
+Mensaje: "Necesitamos agregar autenticacion de usuarios a nuestra app"
 Intent: project_discussion
 
-Message: "What's your hourly rate?"
+Mensaje: "Cual es su tarifa por hora?"
 Intent: quote_request
 
-Respond with ONLY a JSON object:
+Mensaje: "Necesito un presupuesto para mi pagina"
+Intent: quote_request
+
+Mensaje: "Que tipo de sitios web desarrollan?"
+Intent: service_inquiry
+
+Mensaje: "Tienen experiencia con Laravel?"
+Intent: service_inquiry
+
+Responde SOLO con un objeto JSON:
 {
-  "intent": "<intent_category>",
-  "confidence": <number between 0 and 1>
+  "intent": "<categoria_de_intencion>",
+  "confidence": <numero_entre_0_y_1>
 }`;
 
-  const userMessage = `Classify the intent of this message:
+  const userMessage = `Clasifica la intencion de este mensaje:
 
-"${message}"`;
+"${message}"
+
+Responde SOLO con el objeto JSON.`;
 
   return { systemPrompt, userMessage };
 }

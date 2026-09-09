@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ChatWidget } from "@/components/shared/chat-widget";
+import { Preloader } from "@/components/shared/preloader";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -230,6 +231,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <Preloader />
         {children}
         <ChatWidget />
       </body>

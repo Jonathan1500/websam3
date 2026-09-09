@@ -23,19 +23,19 @@ function detectIntentFallback(message: string): { intent: Intent; confidence: nu
   const patterns: [Intent, string[]][] = [
     [
       'quote_request',
-      ['cost', 'price', 'quote', 'estimate', 'how much', 'budget', 'pricing', 'rate'],
+      ['cost', 'price', 'quote', 'estimate', 'how much', 'budget', 'pricing', 'rate', 'costaria', 'presupuesto', 'cotiza', 'precio', 'cuanto', 'tarifa', 'costo'],
     ],
     [
       'service_inquiry',
-      ['service', 'offer', 'do you', 'can you', 'capabilities', 'process', 'how do you'],
+      ['service', 'offer', 'do you', 'can you', 'capabilities', 'process', 'how do you', 'servicio', 'ofrecen', 'pueden', 'hacen', 'trabajan', 'experiencia', 'tecnologia', 'tecnologias'],
     ],
     [
       'support',
-      ['help', 'issue', 'bug', 'broken', 'fix', 'problem', 'error', 'not working'],
+      ['help', 'issue', 'bug', 'broken', 'fix', 'problem', 'error', 'not working', 'ayuda', 'problema', 'arreglar', 'error', 'funciona', 'roto'],
     ],
     [
       'project_discussion',
-      ['feature', 'requirement', 'need', 'want', 'build', 'create', 'develop', 'project'],
+      ['feature', 'requirement', 'need', 'want', 'build', 'create', 'develop', 'project', 'necesito', 'quiero', 'crear', 'desarrollar', 'proyecto', 'caracteristica', 'requisito'],
     ],
   ];
 
@@ -106,14 +106,14 @@ function generateAssistantFallback(context: {
   const { service, projectType } = context;
 
   if (projectType) {
-    return `I'd be happy to help you with your ${projectType} project${service ? ` involving ${service}` : ''}. To give you the best estimate, could you tell me more about the specific features you need?`;
+    return `Me encantaria ayudarte con tu proyecto de ${projectType}${service ? ` relacionado con ${service}` : ''}. Para darte la mejor estimacion, podrias contarme mas sobre las caracteristicas especificas que necesitas?`;
   }
 
   if (service) {
-    return `Great choice! We have extensive experience with ${service}. Could you tell me a bit more about what you're looking to build?`;
+    return `Excelente opcion! Tenemos amplia experiencia con ${service}. Podrias contarme un poco mas sobre lo que estas buscando construir?`;
   }
 
-  return "Thanks for reaching out! I'd love to learn more about your project. Could you tell me what you're looking to build and any specific requirements you have in mind?";
+  return "Gracias por contactarnos! Me encantaria conocer mas sobre tu proyecto. Podrias contarme que estas buscando construir y que requisitos tienes en mente?";
 }
 
 export const aiEngine = {

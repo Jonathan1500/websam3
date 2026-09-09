@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Menu, X, ArrowRight } from "lucide-react";
@@ -34,13 +35,27 @@ export function Navbar() {
     >
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-bold">
-              FS
+          <Link href="/" className="flex items-center">
+            {/* Mobile logo (icon only) */}
+            <div className="sm:hidden">
+              <Image
+                src="/images/logo-mobile.svg"
+                alt="SamDevGt"
+                width={36}
+                height={36}
+                priority
+              />
             </div>
-            <span className="text-lg font-semibold tracking-tight hidden sm:inline">
-              SamDevGT
-            </span>
+            {/* Desktop logo (full) */}
+            <div className="hidden sm:block">
+              <Image
+                src="/images/logo-desktop.svg"
+                alt="SamDevGt — Desarrollador Web Full Stack"
+                width={160}
+                height={28}
+                priority
+              />
+            </div>
           </Link>
 
           <div className="hidden md:flex items-center gap-1">

@@ -1,4 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { isIPBlocked, recordRequest } from "@/lib/ip-blocklist";
+import {
+  validateRequestHeaders,
+  detectRequestSmuggling,
+  validateHTTPMethod,
+} from "@/lib/request-validation";
 
 const SUSPICIOUS_PATTERNS = [
   /(\.\.\/)/,
@@ -13,6 +19,40 @@ const SUSPICIOUS_PATTERNS = [
   /(\/proc\/self)/i,
   /(cmdexec)/i,
   /(exec\()/i,
+  /(eval\()/i,
+  /(base64_decode)/i,
+  /(system\()/i,
+  /(passthru)/i,
+  /(shell_exec)/i,
+  /(pcntl_exec)/i,
+];
+
+const BLOCKED_PATHS = [
+  "/wp-admin",
+  "/wp-login",
+  "/xmlrpc.php",
+  "/.env",
+  "/.git",
+  "/config.php",
+  "/phpmyadmin",
+  "/admin.php",
+  "/cgi-bin",
+  "/wp-content",
+  "/wp-includes",
+  "/administrator",
+  "/user/login",
+  "/node_modules",
+  "/.htaccess",
+  "/.htpasswd",
+  "/backup",
+  "/database",
+  "/dump.sql",
+  "/config",
+  "/debug",
+  "/trace",
+  "/actuator",
+  "/swagger",
+  "/api-docs",
 ];
 
 function detectSuspiciousActivity(pathname: string, userAgent: string | null): boolean {
@@ -24,21 +64,36 @@ function detectSuspiciousActivity(pathname: string, userAgent: string | null): b
     }
   }
 
-  const suspiciousPaths = [
-    "/wp-admin",
-    "/wp-login",
-    "/xmlrpc.php",
-    "/.env",
-    "/.git",
-    "/config.php",
-    "/phpmyadmin",
-    "/admin.php",
-    "/cgi-bin",
-  ];
-
-  for (const path of suspiciousPaths) {
+  for (const path of BLOCKED_PATHS) {
     if (fullPath.includes(path)) {
       return true;
+    }
+  }
+
+  if (userAgent) {
+    const maliciousBots = [
+      "nikto",
+      "sqlmap",
+      "nmap",
+      "masscan",
+      "zgrab",
+      "gobuster",
+      "dirbuster",
+      "wfuzz",
+      "ffuf",
+      "nuclei",
+      "burpsuite",
+      "owasp",
+      "acunetix",
+      "nessus",
+      "openvas",
+    ];
+    
+    const lowerUA = userAgent.toLowerCase();
+    for (const bot of maliciousBots) {
+      if (lowerUA.includes(bot)) {
+        return true;
+      }
     }
   }
 
@@ -46,13 +101,62 @@ function detectSuspiciousActivity(pathname: string, userAgent: string | null): b
 }
 
 export async function middleware(request: NextRequest) {
+  if (!validateHTTPMethod(request.method)) {
+    return new NextResponse("Method Not Allowed", { status: 405 });
+  }
+  
+  const headerValidation = validateRequestHeaders(request);
+  if (!headerValidation.valid) {
+    console.warn(`[SECURITY] Invalid headers: ${headerValidation.error}`);
+    return new NextResponse(
+      JSON.stringify({ error: headerValidation.error }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+  
+  const smugglingCheck = detectRequestSmuggling(request);
+  if (smugglingCheck.suspicious) {
+    console.warn(`[SECURITY] Request smuggling detected:`, smugglingCheck.reasons);
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
   const { pathname } = request.nextUrl;
   const userAgent = request.headers.get("user-agent");
+  
+  const clientIP =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown";
+
+  const blockCheck = isIPBlocked(clientIP);
+  if (blockCheck.blocked) {
+    console.warn(`[SECURITY] Blocked request from banned IP: ${clientIP} | Path: ${pathname}`);
+    return new NextResponse(
+      JSON.stringify({ error: "Access denied" }),
+      {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+  }
+
+  const rateCheck = recordRequest(clientIP);
+  if (!rateCheck.allowed) {
+    console.warn(`[SECURITY] Rate limit exceeded: ${clientIP} | Path: ${pathname}`);
+    const response = new NextResponse(
+      JSON.stringify({ error: "Too many requests" }),
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Retry-After": String(rateCheck.retryAfter || 60),
+        },
+      }
+    );
+    return response;
+  }
 
   if (detectSuspiciousActivity(pathname, userAgent)) {
-    const clientIP = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || 
-                     request.headers.get("x-real-ip") || 
-                     "unknown";
     console.warn(`[SECURITY] Suspicious request blocked: ${pathname} from ${clientIP}`);
     return new NextResponse("Forbidden", { status: 403 });
   }
@@ -69,6 +173,9 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
   
   response.headers.set("X-Request-ID", crypto.randomUUID());
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-XSS-Protection", "1; mode=block");
   
   return response;
 }
