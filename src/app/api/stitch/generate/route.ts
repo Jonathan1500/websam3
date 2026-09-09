@@ -108,6 +108,7 @@ export async function POST(request: Request) {
 
     // Import dinamico para no romper el build si el SDK falla
     const { stitch } = await import("@google/stitch-sdk");
+    const t0 = Date.now();
 
     // Reutilizar proyecto fijo si existe (evita la llamada createProject y
     // ahorra varios segundos). Configúralo con STITCH_PROJECT_ID en .env.local
@@ -118,6 +119,9 @@ export async function POST(request: Request) {
       : await stitch.createProject(
           `Home - ${service || "proyecto"} - ${Date.now()}`
         );
+    console.log(
+      `[Stitch API] Proyecto listo en ${Date.now() - t0}ms (id=${project.id}, reutilizado=${Boolean(existingProjectId)})`
+    );
     // Guardar referencia para cerrar la conexion en finally
     stitchClient = stitch as unknown as { close: () => Promise<void> };
 
@@ -127,8 +131,11 @@ export async function POST(request: Request) {
     // (mucho más rápido que PRO y suficiente para un mockup).
     // Evita variants() y edit() para no superar el timeout del serverless
     // (antes eran 3-4 llamadas IA encadenadas = 2-3 min -> "Failed to fetch").
+    const t1 = Date.now();
     const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
+    console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms`);
     const desktopUrl = await homeScreen.getImage();
+    console.log(`[Stitch API] Total ${Date.now() - t0}ms (screen=${homeScreen.id})`);
 
     // Reutilizamos la misma imagen para el preview movil:
     // evita una segunda llamada IA (edit MOBILE) que duplicaba el tiempo.

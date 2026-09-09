@@ -39,19 +39,23 @@ export function DesignPicker({
 }: DesignPickerProps) {
   const [designs, setDesigns] = useState<DesignVariant[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<
     Record<string, "desktop" | "mobile">
   >({});
 
-  const generateDesigns = async () => {
-    setIsGenerating(true);
-    setError(null);
+  const MAX_ATTEMPTS = 3;
+  const ATTEMPT_TIMEOUT_MS = 70_000;
 
-    // Timeout de 90s: si el servidor tarda mas (serverless lento o red
-    // caida), abortamos con mensaje claro en vez de "Failed to fetch".
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  // Error que NO debe reintentarse (problema con los datos enviados).
+  class NonRetryableError extends Error {}
+
+  const tryGenerateOnce = async () => {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90_000);
+    const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
 
     try {
       const response = await fetch("/api/stitch/generate", {
@@ -61,41 +65,74 @@ export function DesignPicker({
         signal: controller.signal,
       });
 
+      if (response.status === 400) {
+        throw new NonRetryableError(
+          "La descripción de tu proyecto es muy corta. Cuéntanos un poco más (al menos 10 caracteres) e inténtalo de nuevo."
+        );
+      }
+
       const contentType = response.headers.get("content-type") ?? "";
-      const result = contentType.includes("application/json")
-        ? await response.json()
-        : {
-            error:
-              response.status === 504
-                ? "El servidor agotó el tiempo de espera (límite de 60s). La IA a veces tarda más en el primer intento: pulsa Reintentar, normalmente el segundo intento responde más rápido."
-                : `Respuesta inesperada del servidor (HTTP ${response.status})`,
-          };
+      if (!contentType.includes("application/json")) {
+        throw new Error("unavailable");
+      }
+
+      const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Error al generar el diseño");
+        throw new Error(result.error || "unavailable");
       }
 
-      setDesigns(result.designs || []);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        setError(
-          "La generación tardó más de 90 segundos y se canceló. Revisa tu conexión e intenta de nuevo con una descripción más corta."
-        );
-      } else if (err instanceof TypeError) {
-        // fetch() lanza TypeError ("Failed to fetch") ante fallo de red,
-        // servidor caído o timeout del serverless sin respuesta.
-        setError(
-          "No se pudo conectar con el servidor. Verifica que la app esté en ejecución y tu conexión a internet, luego reintenta."
-        );
-      } else {
-        setError(
-          err instanceof Error ? err.message : "Error inesperado al generar"
-        );
-      }
+      return (result.designs || []) as DesignVariant[];
     } finally {
       clearTimeout(timeoutId);
-      setIsGenerating(false);
     }
+  };
+
+  const generateDesigns = async () => {
+    setIsGenerating(true);
+    setError(null);
+    setAttempt(1);
+
+    for (let i = 1; i <= MAX_ATTEMPTS; i++) {
+      setAttempt(i);
+      try {
+        const designs = await tryGenerateOnce();
+        setDesigns(designs);
+        setIsGenerating(false);
+        return;
+      } catch (err) {
+        const isLast = i === MAX_ATTEMPTS;
+
+        if (err instanceof NonRetryableError) {
+          setError(err.message);
+          break;
+        }
+
+        if (!isLast) {
+          // Reintento automático con pequeña pausa (el 2.º intento suele
+          // responder más rápido porque el servicio ya está "caliente").
+          await wait(i === 1 ? 2000 : 4000);
+          continue;
+        }
+
+        // Se agotaron los intentos: mensaje simple, sin tecnicismos.
+        if (err instanceof DOMException && err.name === "AbortError") {
+          setError(
+            "La inteligencia artificial está tardando más de lo normal. Espera unos minutos y pulsa Reintentar, o continúa con “Omitir” y definimos el diseño después contigo."
+          );
+        } else if (err instanceof TypeError) {
+          setError(
+            "Parece que no tienes conexión a internet en este momento. Revísala y pulsa Reintentar."
+          );
+        } else {
+          setError(
+            "No pudimos generar el diseño ahora mismo porque el servicio de inteligencia artificial está ocupado. Espera unos minutos y pulsa Reintentar, o continúa con “Omitir” y lo vemos después contigo."
+          );
+        }
+      }
+    }
+
+    setIsGenerating(false);
   };
 
   const toggleDevice = (designId: string) => {
@@ -144,10 +181,13 @@ export function DesignPicker({
           >
             <Loader2 className="h-12 w-12 mx-auto text-primary" />
           </motion.div>
-          <p className="text-lg font-medium mt-4">Generando diseño...</p>
+          <p className="text-lg font-medium mt-4">
+            {attempt > 1 ? `Reintentando... (intento ${attempt} de ${MAX_ATTEMPTS})` : "Generando diseño..."}
+          </p>
           <p className="text-sm text-muted-foreground mt-1">
-            La IA está creando el diseño de tu home. Esto puede tomar hasta 1
-            minuto.
+            {attempt > 1
+              ? "El primer intento tardó demasiado, estamos intentando de nuevo."
+              : "La IA está creando el diseño de tu home. Esto puede tomar hasta 1 minuto."}
           </p>
         </div>
       )}
