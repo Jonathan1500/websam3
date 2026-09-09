@@ -155,6 +155,9 @@ export default function SobreMiPage() {
               <MapPin className="h-4 w-4" />
               Guatemala · trabajo remoto disponible
             </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Desde 2009 · {new Date().getFullYear() - 2009}+ años de experiencia en desarrollo web
+            </p>
           </div>
         </section>
 
@@ -248,6 +251,27 @@ export default function SobreMiPage() {
                     {tech}
                   </span>
                 ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="flex items-center gap-2 text-2xl sm:text-3xl font-bold tracking-tight mb-6">
+                <GraduationCap className="h-6 w-6 text-muted-foreground" />
+                Certificaciones
+              </h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Card>
+                  <CardContent className="p-5">
+                    <p className="font-semibold">HTML5</p>
+                    <p className="text-sm text-muted-foreground">UVG</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-5">
+                    <p className="font-semibold">Iniciación al desarrollo con IA</p>
+                    <p className="text-sm text-muted-foreground">Big School</p>
+                  </CardContent>
+                </Card>
               </div>
             </div>
 
