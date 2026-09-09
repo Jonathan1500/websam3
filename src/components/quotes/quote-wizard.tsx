@@ -313,6 +313,12 @@ export function QuoteWizard() {
               />
             )}
             {currentStep === 6 && (
+              <StepBudget
+                selected={formData.budget}
+                onSelect={(v) => updateField("budget", v)}
+              />
+            )}
+            {currentStep === 7 && (
               <StepContact
                 name={formData.name}
                 company={formData.company}
@@ -327,7 +333,7 @@ export function QuoteWizard() {
                 errors={errors}
               />
             )}
-            {currentStep === 7 && (
+            {currentStep === 8 && (
               <StepFiles
                 files={formData.files}
                 onDrop={onDrop}
@@ -338,7 +344,7 @@ export function QuoteWizard() {
                 fileRejections={fileRejections}
               />
             )}
-            {currentStep === 8 && (
+            {currentStep === 9 && (
               <StepService
                 selected={formData.service}
                 onSelect={(v) => updateField("service", v)}
@@ -785,7 +791,77 @@ function StepDeadline({
   );
 }
 
-/* ─── Step 6: Contact Info ─── */
+/* ─── Step 6: Budget ─── */
+function StepBudget({
+  selected,
+  onSelect,
+}: {
+  selected: string;
+  onSelect: (v: string) => void;
+}) {
+  const budgetOptions = [
+    "Menos de Q500",
+    "Q500 - Q1,500",
+    "Q1,500 - Q5,000",
+    "Q5,000 - Q15,000",
+    "Más de Q15,000",
+    "No estoy seguro",
+  ];
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold mb-2">Presupuesto estimado</h2>
+      <p className="text-muted-foreground mb-6">
+        ¿Cuál es el rango de presupuesto para tu proyecto? <Badge variant="secondary">Opcional</Badge>
+      </p>
+      <div className="space-y-3">
+        {budgetOptions.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onSelect(option)}
+            className={cn(
+              "w-full text-left p-4 rounded-xl border-2 transition-all duration-200",
+              selected === option
+                ? "border-primary bg-primary/5 shadow-sm"
+                : "border-border hover:border-primary/30 hover:bg-secondary/50"
+            )}
+          >
+            <span
+              className={cn(
+                "text-sm font-medium",
+                selected === option ? "text-primary" : "text-foreground"
+              )}
+            >
+              {option}
+            </span>
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => onSelect("")}
+          className={cn(
+            "w-full text-left p-4 rounded-xl border-2 transition-all duration-200",
+            !selected
+              ? "border-primary bg-primary/5 shadow-sm"
+              : "border-border hover:border-primary/30 hover:bg-secondary/50"
+          )}
+        >
+          <span
+            className={cn(
+              "text-sm font-medium",
+              !selected ? "text-primary" : "text-foreground"
+            )}
+          >
+            Omitir
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Step 7: Contact Info ─── */
 function StepContact({
   name,
   company,

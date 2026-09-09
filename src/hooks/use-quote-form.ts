@@ -35,6 +35,10 @@ const deadlineSchema = z.object({
   deadline: z.string().min(1, "Selecciona un plazo"),
 });
 
+const budgetSchema = z.object({
+  budget: z.string().optional(),
+});
+
 const contactSchema = z.object({
   name: z.string().min(2, "El nombre es requerido"),
   company: z.string().optional(),
@@ -73,6 +77,7 @@ export type QuoteFormData = {
   hostingOption: "both" | "domain" | "hosting" | "none" | "";
   hostingDetails: string;
   deadline: string;
+  budget: string;
   name: string;
   company: string;
   email: string;
@@ -92,6 +97,7 @@ const initialFormData: QuoteFormData = {
   hostingOption: "",
   hostingDetails: "",
   deadline: "",
+  budget: "",
   name: "",
   company: "",
   email: "",
@@ -106,12 +112,13 @@ const schemas = [
   designSchema,
   hostingSchema,
   deadlineSchema,
+  budgetSchema,
   contactSchema,
   filesSchema,
   serviceSchema,
 ];
 
-export const TOTAL_STEPS = 8;
+export const TOTAL_STEPS = 9;
 
 export interface QuoteEstimate {
   hours_min: number;
@@ -212,6 +219,7 @@ export function useQuoteForm() {
         hostingOption: formData.hostingOption,
         hostingDetails: formData.hostingDetails || null,
         deadline: formData.deadline,
+        budget: formData.budget || undefined,
         contact: {
           name: formData.name,
           company: formData.company || null,
