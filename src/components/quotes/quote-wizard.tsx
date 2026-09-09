@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useQuoteForm, TOTAL_STEPS } from "@/hooks/use-quote-form";
+import { DesignPicker } from "./design-picker";
 
 const services = [
   { id: "wordpress", label: "WordPress", icon: Globe },
@@ -285,6 +286,12 @@ export function QuoteWizard() {
                 onHasDesignChange={(v) => updateField("hasDesign", v)}
                 onDetailsChange={(v) => updateField("designDetails", v)}
                 error={errors.hasDesign}
+                description={formData.description}
+                features={formData.features}
+                service={formData.service}
+                selectedDesign={formData.selectedDesign}
+                onSelectDesign={(v) => updateField("selectedDesign", v)}
+                onSkipDesign={() => nextStep()}
               />
             )}
             {currentStep === 4 && (
@@ -517,18 +524,32 @@ function StepDesign({
   onHasDesignChange,
   onDetailsChange,
   error,
+  description,
+  features,
+  service,
+  selectedDesign,
+  onSelectDesign,
+  onSkipDesign,
 }: {
   hasDesign: string;
   details: string;
   onHasDesignChange: (v: "yes" | "no" | "partial") => void;
   onDetailsChange: (v: string) => void;
   error?: string;
+  description: string;
+  features: string;
+  service: string;
+  selectedDesign: { id: string; label: string; desktopUrl: string; mobileUrl: string } | null;
+  onSelectDesign: (v: { id: string; label: string; desktopUrl: string; mobileUrl: string }) => void;
+  onSkipDesign: () => void;
 }) {
   const options = [
     { value: "yes" as const, label: "Sí, tengo diseño" },
     { value: "no" as const, label: "No, necesito diseño" },
     { value: "partial" as const, label: "Parcial / Inspiración" },
   ];
+
+  const showDesignPicker = hasDesign === "no" || hasDesign === "partial";
 
   return (
     <div>
@@ -577,7 +598,8 @@ function StepDesign({
           {error}
         </p>
       )}
-      {hasDesign && (
+
+      {hasDesign === "yes" && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
@@ -590,6 +612,30 @@ function StepDesign({
             rows={4}
           />
         </motion.div>
+      )}
+
+      {showDesignPicker && description.length >= 20 && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-4"
+        >
+          <DesignPicker
+            description={description}
+            features={features}
+            service={service}
+            selectedDesign={selectedDesign}
+            onSelect={onSelectDesign}
+            onSkip={onSkipDesign}
+          />
+        </motion.div>
+      )}
+
+      {showDesignPicker && description.length < 20 && (
+        <div className="p-4 rounded-lg bg-secondary/30 border border-border text-sm text-muted-foreground">
+          Completa la descripción del proyecto en el paso 1 para poder generar
+          diseños con IA.
+        </div>
       )}
     </div>
   );

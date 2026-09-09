@@ -75,11 +75,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const { Stitch } = await import("@google/stitch-sdk");
-    const sdk = new Stitch({ apiKey });
+    const { stitch } = await import("@google/stitch-sdk");
 
     const projectTitle = `Cotización - ${service || "proyecto"} - ${Date.now()}`;
-    const project = await sdk.createProject(projectTitle);
+    const project = await stitch.createProject(projectTitle);
 
     const prompt = buildPrompt(description, features, service);
 
@@ -92,7 +91,6 @@ export async function POST(request: Request) {
       {
         variantCount: 3,
         creativeRange: "EXPLORE",
-        aspects: ["LAYOUT", "COLOR_SCHEME", "IMAGES", "TEXT_FONT"],
       },
       "DESKTOP"
     );
@@ -116,6 +114,8 @@ export async function POST(request: Request) {
         };
       })
     );
+
+    await stitch.close();
 
     return NextResponse.json({ designs: results });
   } catch (error) {

@@ -86,6 +86,7 @@ const initialFormData: QuoteFormData = {
   features: "",
   hasDesign: "",
   designDetails: "",
+  selectedDesign: null,
   hostingOption: "",
   hostingDetails: "",
   deadline: "",
@@ -197,6 +198,14 @@ export function useQuoteForm() {
         features: formData.features || null,
         hasDesign: formData.hasDesign,
         designDetails: formData.designDetails || null,
+        selectedDesign: formData.selectedDesign
+          ? {
+              id: formData.selectedDesign.id,
+              label: formData.selectedDesign.label,
+              desktopUrl: formData.selectedDesign.desktopUrl,
+              mobileUrl: formData.selectedDesign.mobileUrl,
+            }
+          : null,
         hostingOption: formData.hostingOption,
         hostingDetails: formData.hostingDetails || null,
         deadline: formData.deadline,
