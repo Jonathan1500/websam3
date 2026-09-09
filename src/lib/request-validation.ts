@@ -1,10 +1,6 @@
 const DANGEROUS_HEADERS = [
-  "x-forwarded-host",
-  "x-forwarded-server",
   "x-host",
-  "x-real-ip",
   "x-rewrite-url",
-  "forwarded",
 ];
 
 const MAX_HEADER_SIZE = 8192;
