@@ -55,12 +55,20 @@ const filesSchema = z.object({
     .max(5, "Máximo 5 archivos"),
 });
 
+export type DesignVariant = {
+  id: string;
+  label: string;
+  desktopUrl: string;
+  mobileUrl: string;
+};
+
 export type QuoteFormData = {
   service: string;
   description: string;
   features: string;
   hasDesign: "yes" | "no" | "partial" | "";
   designDetails: string;
+  selectedDesign: DesignVariant | null;
   hostingOption: "both" | "domain" | "hosting" | "none" | "";
   hostingDetails: string;
   deadline: string;
