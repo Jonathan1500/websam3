@@ -9,13 +9,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Send, MessageSquare, Mail } from "lucide-react";
 import { siteConfig } from "@/lib/config";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
   title: "Contacto",
   description:
     "Contáctame para cotizaciones, proyectos o consultas. Respondo por Telegram o email.",
+  alternates: {
+    canonical: `${siteUrl}/contacto`,
+  },
   openGraph: {
-    title: "Contacto | Full Stack Developer + AI Solutions",
+    title: "Contacto | SamDevGT",
     description: "Cuéntame tu proyecto. Respondo rápido.",
+    url: `${siteUrl}/contacto`,
   },
 };
 

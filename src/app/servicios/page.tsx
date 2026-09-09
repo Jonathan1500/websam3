@@ -14,14 +14,20 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Servicios",
+  title: "Servicios de Desarrollo Web",
   description:
-    "Servicios de desarrollo web full stack: WordPress, Laravel, Next.js, inteligencia artificial y automatización de procesos.",
+    "Servicios de desarrollo web full stack en Guatemala: WordPress, Laravel, Next.js, inteligencia artificial y automatización de procesos.",
+  alternates: {
+    canonical: `${siteUrl}/servicios`,
+  },
   openGraph: {
-    title: "Servicios | Full Stack Developer + AI Solutions",
+    title: "Servicios de Desarrollo Web | SamDevGT",
     description:
       "Desarrollo WordPress, Laravel, Next.js, IA y automatización de procesos.",
+    url: `${siteUrl}/servicios`,
   },
 };
 

@@ -6,14 +6,20 @@ import { AISection } from "@/components/sections/ai-section";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Inteligencia Artificial",
+  title: "Inteligencia Artificial para Negocios en Guatemala | Chatbots, LLMs, RAG",
   description:
-    "Integración de inteligencia artificial en tus procesos: chatbots, asistentes virtuales, análisis de documentos, RAG y generación de contenido.",
+    "Integración de inteligencia artificial en tus procesos en Guatemala: chatbots, asistentes virtuales, análisis de documentos, RAG y generación de contenido.",
+  alternates: {
+    canonical: `${siteUrl}/servicios/ia`,
+  },
   openGraph: {
-    title: "Inteligencia Artificial | SamDevGT",
+    title: "Inteligencia Artificial para Negocios | SamDevGT",
     description:
       "IA para tu negocio: chatbots, LLMs, RAG, análisis de documentos y más.",
+    url: `${siteUrl}/servicios/ia`,
   },
 };
 

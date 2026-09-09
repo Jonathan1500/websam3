@@ -1,13 +1,17 @@
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/server';
-import { aiEngine } from '@/ai/engine';
-import type { Message } from '@/types';
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { aiEngine } from "@/ai/engine";
 
 const ChatRequestSchema = z.object({
   message: z.string().min(1).max(5000),
-  conversation_id: z.string().uuid().optional(),
-  session_id: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+      })
+    )
+    .optional(),
 });
 
 export async function POST(request: Request) {
@@ -17,127 +21,117 @@ export async function POST(request: Request) {
 
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: validationResult.error.flatten() },
+        {
+          error: "Invalid request",
+          details: validationResult.error.flatten(),
+        },
         { status: 400 }
       );
     }
 
-    const { message, conversation_id, session_id } = validationResult.data;
-    const supabase = await createClient();
+    const { message, history } = validationResult.data;
 
-    let conversationId = conversation_id;
-    let leadId: string | null = null;
+    // Try to save to Supabase if configured
+    const hasSupabase =
+      process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder.supabase.co";
 
-    if (!conversationId) {
-      const { data: lead, error: leadError } = await supabase
-        .from('leads')
-        .insert({
-          session_id: session_id || null,
-          source: 'ai_chat',
-          status: 'new',
-        })
-        .select('id')
-        .single();
+    let conversationId: string | null = null;
 
-      if (leadError) {
-        console.error('[Chat API] Failed to create lead:', leadError);
-        return NextResponse.json(
-          { error: 'Failed to create conversation' },
-          { status: 500 }
-        );
+    if (hasSupabase) {
+      try {
+        const { createClient } = await import("@/lib/supabase/server");
+        const supabase = await createClient();
+
+        // Create lead
+        const { data: lead } = await supabase
+          .from("leads")
+          .insert({
+            source: "web_chat",
+            status: "new",
+          })
+          .select("id")
+          .single();
+
+        if (lead) {
+          // Create conversation
+          const { data: conv } = await supabase
+            .from("conversations")
+            .insert({
+              lead_id: lead.id,
+              status: "active",
+              channel: "web",
+            })
+            .select("id")
+            .single();
+
+          conversationId = conv?.id ?? null;
+
+          // Save user message
+          if (conversationId) {
+            await supabase.from("messages").insert({
+              conversation_id: conversationId,
+              role: "user",
+              content: message,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("[Chat API] Supabase not available, using AI only:", err);
       }
-
-      leadId = lead.id;
-
-      const { data: conversation, error: convError } = await supabase
-        .from('conversations')
-        .insert({
-          lead_id: leadId,
-          status: 'active',
-          channel: 'web',
-        })
-        .select('id')
-        .single();
-
-      if (convError) {
-        console.error('[Chat API] Failed to create conversation:', convError);
-        return NextResponse.json(
-          { error: 'Failed to create conversation' },
-          { status: 500 }
-        );
-      }
-
-      conversationId = conversation.id;
     }
 
-    await supabase.from('messages').insert({
-      conversation_id: conversationId,
-      role: 'user',
-      content: message,
-    });
-
+    // Analyze intent
     const intent = await aiEngine.analyzeIntent(message);
 
-    let conversationHistory: string[] = [];
-    if (conversationId) {
-      const { data: messages } = await supabase
-        .from('messages')
-        .select('role, content')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
-
-      if (messages) {
-        conversationHistory = messages.map(
-          (m: Pick<Message, 'role' | 'content'>) => `${m.role}: ${m.content}`
-        );
-      }
+    // Build conversation history for AI
+    const conversationHistory: string[] = [];
+    if (history) {
+      history.forEach((m) => conversationHistory.push(`${m.role}: ${m.content}`));
     }
 
     let projectType: string | undefined;
     if (
-      intent.intent === 'quote_request' ||
-      intent.intent === 'project_discussion'
+      intent.intent === "quote_request" ||
+      intent.intent === "project_discussion"
     ) {
       const requirements = await aiEngine.extractRequirements(
         conversationHistory,
-        'web_app'
+        "web_app"
       );
       projectType = requirements.project_type;
     }
 
+    // Generate AI response
     const response = await aiEngine.generateResponse({
       projectType,
       conversationHistory,
     });
 
-    await supabase.from('messages').insert({
-      conversation_id: conversationId,
-      role: 'assistant',
-      content: response,
-    });
-
-    let extractedData: Record<string, unknown> | null = null;
-    if (
-      intent.intent === 'quote_request' ||
-      intent.intent === 'project_discussion'
-    ) {
-      extractedData = await aiEngine.extractRequirements(
-        [...conversationHistory, `User: ${message}`, `Assistant: ${response}`],
-        projectType || 'web_app'
-      );
+    // Save assistant message to Supabase if available
+    if (hasSupabase && conversationId) {
+      try {
+        const { createClient } = await import("@/lib/supabase/server");
+        const supabase = await createClient();
+        await supabase.from("messages").insert({
+          conversation_id: conversationId,
+          role: "assistant",
+          content: response,
+        });
+      } catch {
+        // Ignore - response already generated
+      }
     }
 
     return NextResponse.json({
       response,
       intent,
       conversation_id: conversationId,
-      lead_id: leadId,
-      extracted_data: extractedData,
     });
   } catch (error) {
-    console.error('[Chat API] Error:', error);
+    console.error("[Chat API] Error:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }

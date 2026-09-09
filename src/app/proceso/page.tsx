@@ -6,13 +6,19 @@ import { ProcessSection } from "@/components/sections/process";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Proceso de trabajo",
+  title: "Proceso de Trabajo",
   description:
     "Metodología de trabajo: de la idea a producción. Discovery, análisis, arquitectura, desarrollo, testing y soporte continuo.",
+  alternates: {
+    canonical: `${siteUrl}/proceso`,
+  },
   openGraph: {
-    title: "Proceso de trabajo | SamDevGT",
+    title: "Proceso de Trabajo | SamDevGT",
     description: "De la idea a producción con un proceso claro y transparente.",
+    url: `${siteUrl}/proceso`,
   },
 };
 

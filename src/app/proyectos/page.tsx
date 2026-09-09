@@ -6,13 +6,19 @@ import { PortfolioSection } from "@/components/sections/portfolio";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Proyectos",
+  title: "Proyectos y Portafolio",
   description:
     "Portafolio de proyectos: e-commerce, CRM empresarial, SaaS dashboards, sistemas de IA y automatización de procesos.",
+  alternates: {
+    canonical: `${siteUrl}/proyectos`,
+  },
   openGraph: {
-    title: "Proyectos | SamDevGT",
+    title: "Proyectos y Portafolio | SamDevGT",
     description: "Portafolio de proyectos y soluciones desarrolladas.",
+    url: `${siteUrl}/proyectos`,
   },
 };
 

@@ -6,14 +6,20 @@ import { NextjsSection } from "@/components/sections/nextjs";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Next.js Development",
+  title: "Desarrollo Next.js en Guatemala | Aplicaciones Web Modernas",
   description:
-    "Desarrollo de aplicaciones web modernas con Next.js: SSR, TypeScript, Tailwind CSS, Supabase. Experiencias web rápidas y escalables.",
+    "Desarrollo de aplicaciones web modernas con Next.js en Guatemala: SSR, TypeScript, Tailwind CSS, Supabase. Experiencias web rápidas y escalables.",
+  alternates: {
+    canonical: `${siteUrl}/servicios/nextjs`,
+  },
   openGraph: {
-    title: "Next.js Development | SamDevGT",
+    title: "Desarrollo Next.js en Guatemala | SamDevGT",
     description:
       "Aplicaciones web modernas con Next.js, TypeScript y Tailwind CSS.",
+    url: `${siteUrl}/servicios/nextjs`,
   },
 };
 

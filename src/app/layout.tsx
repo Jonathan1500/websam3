@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ChatWidget } from "@/components/shared/chat-widget";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,41 +13,66 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "SamDevGT — Full Stack Developer + AI Solutions",
+    default: "Desarrollador Web Full Stack en Guatemala | WordPress, Laravel e IA",
     template: "%s | SamDevGT",
   },
   description:
-    "Full Stack Developer specializing in WordPress, Laravel, Next.js, automation and artificial intelligence. Custom software development, enterprise systems, and AI-powered solutions.",
+    "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización de procesos.",
   keywords: [
+    "desarrollador web Guatemala",
     "desarrollo WordPress",
     "desarrollador WordPress",
     "desarrollo plugins WordPress",
     "desarrollo Laravel",
     "desarrollo Next.js",
     "desarrollador Full Stack",
-    "desarrollo web",
+    "desarrollo web Guatemala",
+    "WooCommerce Guatemala",
     "automatización",
     "inteligencia artificial",
     "chatbot Telegram",
     "soluciones empresariales",
+    "desarrollo de software Guatemala",
   ],
-  authors: [{ name: "Full Stack Developer" }],
-  creator: "Full Stack Developer",
+  authors: [{ name: "SamDevGT" }],
+  creator: "SamDevGT",
   openGraph: {
     type: "website",
-    locale: "en_US",
-    siteName: "Full Stack Developer + AI Solutions",
-    title: "Full Stack Developer + AI Solutions",
+    locale: "es_GT",
+    url: siteUrl,
+    siteName: "SamDevGT",
+    title: "Desarrollador Web Full Stack en Guatemala | WordPress, Laravel e IA",
     description:
-      "Custom software development, enterprise systems, and AI-powered solutions.",
+      "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "SamDevGT — Desarrollador Web Full Stack en Guatemala",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Full Stack Developer + AI Solutions",
+    title: "Desarrollador Web Full Stack en Guatemala | SamDevGT",
     description:
-      "Custom software development, enterprise systems, and AI-powered solutions.",
+      "WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
+    images: ["/og-image.png"],
+  },
+  alternates: {
+    canonical: siteUrl,
   },
   robots: {
     index: true,
@@ -54,6 +80,8 @@ export const metadata: Metadata = {
     googleBot: {
       index: true,
       follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
     },
   },
 };
@@ -72,27 +100,139 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "ProfessionalService",
-              name: "SamDevGT",
-              description:
-                "Full Stack Developer specializing in WordPress, Laravel, Next.js, automation and artificial intelligence.",
-              url: process.env.NEXT_PUBLIC_APP_URL,
-              serviceType: [
-                "Web Development",
-                "Software Development",
-                "WordPress Development",
-                "Laravel Development",
-                "Next.js Development",
-                "AI Integration",
-                "Process Automation",
-              ],
-            }),
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Person",
+                "@id": `${siteUrl}#person`,
+                name: "SamDevGT",
+                url: siteUrl,
+                image: `${siteUrl}/og-image.png`,
+                jobTitle: "Desarrollador Web Full Stack",
+                description:
+                  "Desarrollador Web Full Stack en Guatemala especializado en WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización de procesos.",
+                sameAs: [
+                  "https://github.com/Jonathan1500",
+                ],
+                knowsAbout: [
+                  "WordPress",
+                  "WooCommerce",
+                  "Laravel",
+                  "PHP",
+                  "JavaScript",
+                  "TypeScript",
+                  "Next.js",
+                  "React",
+                  "Artificial Intelligence",
+                  "Large Language Models",
+                  "RAG",
+                  "APIs",
+                  "Web Development",
+                  "Web Automation",
+                  "Process Automation",
+                ],
+                areaServed: {
+                  "@type": "Country",
+                  name: "Guatemala",
+                },
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "ProfessionalService",
+                "@id": `${siteUrl}#service`,
+                name: "SamDevGT",
+                url: siteUrl,
+                image: `${siteUrl}/og-image.png`,
+                description:
+                  "Servicios de desarrollo web Full Stack, WordPress, Laravel, Next.js, WooCommerce, inteligencia artificial y automatización.",
+                provider: {
+                  "@type": "Person",
+                  "@id": `${siteUrl}#person`,
+                },
+                serviceType: [
+                  "Desarrollo WordPress",
+                  "Desarrollo de Plugins WordPress",
+                  "Desarrollo WooCommerce",
+                  "Desarrollo Laravel",
+                  "Desarrollo Full Stack",
+                  "Desarrollo Next.js",
+                  "Integración de Inteligencia Artificial",
+                  "Automatización de Procesos",
+                  "Integración de APIs",
+                  "Sistemas Empresariales",
+                ],
+                areaServed: {
+                  "@type": "Country",
+                  name: "Guatemala",
+                },
+                hasOfferCatalog: {
+                  "@type": "OfferCatalog",
+                  name: "Servicios de Desarrollo Web",
+                  itemListElement: [
+                    {
+                      "@type": "Offer",
+                      itemOffered: {
+                        "@type": "Service",
+                        name: "Desarrollo WordPress",
+                        description: "Desarrollo de sitios web, plugins y temas personalizados en WordPress.",
+                      },
+                    },
+                    {
+                      "@type": "Offer",
+                      itemOffered: {
+                        "@type": "Service",
+                        name: "Desarrollo Laravel",
+                        description: "Aplicaciones empresariales, APIs RESTful y dashboards con Laravel.",
+                      },
+                    },
+                    {
+                      "@type": "Offer",
+                      itemOffered: {
+                        "@type": "Service",
+                        name: "Desarrollo Next.js",
+                        description: "Aplicaciones web modernas con SSR, TypeScript y React.",
+                      },
+                    },
+                    {
+                      "@type": "Offer",
+                      itemOffered: {
+                        "@type": "Service",
+                        name: "Integración de IA",
+                        description: "Chatbots, LLMs, RAG y análisis de documentos con inteligencia artificial.",
+                      },
+                    },
+                    {
+                      "@type": "Offer",
+                      itemOffered: {
+                        "@type": "Service",
+                        name: "Automatización",
+                        description: "Automatización de procesos empresariales y flujos de trabajo.",
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "SamDevGT",
+                url: siteUrl,
+                description:
+                  "Desarrollador Web Full Stack en Guatemala — WordPress, Laravel, Next.js, IA y Automatización.",
+                publisher: {
+                  "@type": "Person",
+                  "@id": `${siteUrl}#person`,
+                },
+                inLanguage: "es",
+              },
+            ]),
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ChatWidget />
+      </body>
     </html>
   );
 }

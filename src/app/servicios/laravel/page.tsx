@@ -6,14 +6,20 @@ import { LaravelSection } from "@/components/sections/laravel";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Laravel Development",
+  title: "Desarrollo Laravel en Guatemala | Aplicaciones Empresariales y APIs",
   description:
-    "Desarrollo de aplicaciones empresariales con Laravel: APIs RESTful, dashboards, autenticación, roles y permisos. Soluciones backend robustas.",
+    "Desarrollo de aplicaciones empresariales con Laravel en Guatemala: APIs RESTful, dashboards, autenticación, roles y permisos. Soluciones backend robustas.",
+  alternates: {
+    canonical: `${siteUrl}/servicios/laravel`,
+  },
   openGraph: {
-    title: "Laravel Development | SamDevGT",
+    title: "Desarrollo Laravel en Guatemala | SamDevGT",
     description:
       "Aplicaciones empresariales con Laravel: APIs, dashboards, autenticación y más.",
+    url: `${siteUrl}/servicios/laravel`,
   },
 };
 

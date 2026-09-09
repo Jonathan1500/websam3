@@ -59,9 +59,8 @@ export function Hero() {
 
           {/* Description */}
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 animate-slide-up [animation-delay:100ms]">
-            Desarrollo aplicaciones, sistemas empresariales, sitios web y
-            automatizaciones a medida utilizando WordPress, Laravel, Next.js e
-            Inteligencia Artificial.
+            Desarrollo sitios web, aplicaciones empresariales, soluciones WordPress,
+            sistemas Laravel y aplicaciones con inteligencia artificial a medida.
           </p>
 
           {/* Badge */}
@@ -81,7 +80,7 @@ export function Hero() {
               </Link>
             </Button>
             <Button variant="outline" size="lg" asChild>
-              <Link href="#servicios">Explorar servicios</Link>
+              <Link href="/servicios">Explorar servicios</Link>
             </Button>
           </div>
 

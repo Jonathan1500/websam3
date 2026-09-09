@@ -6,14 +6,20 @@ import { WordPressSection } from "@/components/sections/wordpress";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "WordPress Development",
+  title: "Desarrollo WordPress en Guatemala | Plugins, Temas y WooCommerce",
   description:
-    "Desarrollo WordPress avanzado: plugins, temas personalizados, WooCommerce, optimización y mantenimiento. Soluciones a medida para tu sitio web.",
+    "Desarrollo WordPress avanzado en Guatemala: plugins personalizados, temas a medida, WooCommerce, optimización y mantenimiento. Soluciones para tu sitio web.",
+  alternates: {
+    canonical: `${siteUrl}/servicios/wordpress`,
+  },
   openGraph: {
-    title: "WordPress Development | SamDevGT",
+    title: "Desarrollo WordPress en Guatemala | SamDevGT",
     description:
-      "Desarrollo WordPress avanzado: plugins, temas personalizados, WooCommerce y más.",
+      "Plugins, temas personalizados, WooCommerce y desarrollo avanzado de WordPress.",
+    url: `${siteUrl}/servicios/wordpress`,
   },
 };
 

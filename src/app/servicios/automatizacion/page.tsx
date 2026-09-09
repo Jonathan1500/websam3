@@ -6,14 +6,20 @@ import { AutomationSection } from "@/components/sections/automation";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Automatizacion",
+  title: "Automatización de Procesos en Guatemala | Sistemas Automáticos",
   description:
-    "Automatización de procesos manuales: leads, cotizaciones, reportes, notificaciones e integraciones entre plataformas.",
+    "Automatización de procesos manuales en Guatemala: leads, cotizaciones, reportes, notificaciones e integraciones entre plataformas.",
+  alternates: {
+    canonical: `${siteUrl}/servicios/automatizacion`,
+  },
   openGraph: {
-    title: "Automatizacion | SamDevGT",
+    title: "Automatización de Procesos | SamDevGT",
     description:
       "Convierte procesos manuales en sistemas automáticos.",
+    url: `${siteUrl}/servicios/automatizacion`,
   },
 };
 
