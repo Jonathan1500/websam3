@@ -17,6 +17,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { siteConfig } from "@/lib/config";
 
 function QuoteSuccessContent() {
@@ -199,20 +201,24 @@ function QuoteSuccessContent() {
 
 export default function QuoteSuccessPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen pt-24 pb-16 px-4">
-          <div className="mx-auto max-w-lg text-center">
-            <div className="animate-pulse">
-              <div className="h-20 w-20 bg-emerald-500/20 rounded-full mx-auto mb-6" />
-              <div className="h-8 bg-muted rounded w-48 mx-auto mb-3" />
-              <div className="h-5 bg-muted rounded w-64 mx-auto" />
+    <>
+      <Navbar />
+      <Suspense
+        fallback={
+          <main className="min-h-screen pt-24 pb-16 px-4">
+            <div className="mx-auto max-w-lg text-center">
+              <div className="animate-pulse">
+                <div className="h-20 w-20 bg-emerald-500/20 rounded-full mx-auto mb-6" />
+                <div className="h-8 bg-muted rounded w-48 mx-auto mb-3" />
+                <div className="h-5 bg-muted rounded w-64 mx-auto" />
+              </div>
             </div>
-          </div>
-        </main>
-      }
-    >
-      <QuoteSuccessContent />
-    </Suspense>
+          </main>
+        }
+      >
+        <QuoteSuccessContent />
+      </Suspense>
+      <Footer />
+    </>
   );
 }

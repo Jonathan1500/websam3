@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { QuoteWizard } from "@/components/quotes/quote-wizard";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
@@ -19,19 +21,23 @@ export const metadata: Metadata = {
 
 export default function QuotePage() {
   return (
-    <main className="min-h-screen pt-24 pb-16 px-4">
-      <div className="mx-auto max-w-3xl">
-        <div className="text-center mb-10">
-          <h1 className="text-4xl font-bold tracking-tight mb-3">
-            Solicitar Cotización
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            Cuéntanos sobre tu proyecto y te prepararemos una propuesta
-            detallada con precios y tiempos.
-          </p>
+    <>
+      <Navbar />
+      <main className="min-h-screen pt-24 pb-16 px-4">
+        <div className="mx-auto max-w-3xl">
+          <div className="text-center mb-10">
+            <h1 className="text-4xl font-bold tracking-tight mb-3">
+              Solicitar Cotización
+            </h1>
+            <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+              Cuéntanos sobre tu proyecto y te prepararemos una propuesta
+              detallada con precios y tiempos.
+            </p>
+          </div>
+          <QuoteWizard />
         </div>
-        <QuoteWizard />
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }
