@@ -8,8 +8,7 @@ const GenerateDesignSchema = z.object({
 });
 
 const variantLabels = [
-  "Diseño Limpio y Moderno",
-  "Diseño Creativo e Innovador",
+  "Diseño Moderno y Profesional",
 ];
 
 function buildPrompt(
@@ -84,10 +83,10 @@ export async function POST(request: Request) {
     const baseScreen = await project.generate(prompt, "DESKTOP");
 
     const variants = await baseScreen.variants(
-      "Create 2 different visual design approaches: one clean/minimal and one creative/bold",
+      "Create 1 modern, clean, professional web design with good whitespace and conversion-focused layout",
       {
-        variantCount: 2,
-        creativeRange: "EXPLORE",
+        variantCount: 1,
+        creativeRange: "BALANCED",
       },
       "DESKTOP"
     );

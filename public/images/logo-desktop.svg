@@ -1,21 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 48" fill="none">
   <defs>
-    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#0a0a0a"/>
-      <stop offset="100%" style="stop-color:#404040"/>
-    </linearGradient>
-    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" style="stop-color:#3b82f6"/>
       <stop offset="100%" style="stop-color:#06b6d4"/>
     </linearGradient>
+    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#06b6d4"/>
+      <stop offset="100%" style="stop-color:#3b82f6"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#3b82f6" flood-opacity="0.3"/>
+    </filter>
   </defs>
-  <!-- SD Mark -->
-  <g transform="translate(4, 4)">
-    <!-- Background rounded square -->
-    <rect x="0" y="0" width="40" height="40" rx="8" fill="url(#logoGrad)"/>
-    <!-- S letter -->
-    <text x="6" y="30" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="800" fill="white">S</text>
-    <!-- D letter with accent gradient -->
-    <text x="21" y="30" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="800" fill="url(#accentGrad)">D</text>
+  <!-- Icon: Code brackets with gradient -->
+  <g transform="translate(4, 4)" filter="url(#shadow)">
+    <rect width="40" height="40" rx="10" fill="url(#grad1)"/>
+    <text x="20" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="900" fill="white" letter-spacing="-1">SD</text>
   </g>
+  <!-- Text -->
+  <text x="52" y="30" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.5">
+    <tspan fill="#1e293b">Sam</tspan><tspan fill="url(#grad2)">Dev</tspan><tspan fill="#1e293b">Gt</tspan>
+  </text>
 </svg>
