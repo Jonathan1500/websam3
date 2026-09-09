@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface DesignVariant {
@@ -47,6 +48,10 @@ export function DesignPicker({
   // Proyecto del intento actual: se reutiliza al reintentar para poder
   // recuperar el diseño aunque una llamada anterior se haya cortado.
   const [job, setJob] = useState<{ projectId: string; knownIds: string[] } | null>(null);
+  // Límite anti-abuso y de cuota: 1 generación + 1 regeneración por cotización.
+  const [runsUsed, setRunsUsed] = useState(0);
+  const MAX_RUNS = 2;
+  const limitReached = runsUsed >= MAX_RUNS;
 
   const GENERATE_TIMEOUT_MS = 70_000;
   const POLL_INTERVAL_MS = 15_000;
@@ -145,6 +150,13 @@ export function DesignPicker({
   };
 
   const generateDesigns = async () => {
+    if (limitReached) {
+      setError(
+        "Ya usaste tus 2 generaciones de esta cotización. Quédate con el diseño actual como referencia u omite este paso y definimos el diseño final contigo."
+      );
+      return;
+    }
+
     setIsGenerating(true);
     setError(null);
     setPhase("starting");
@@ -168,6 +180,9 @@ export function DesignPicker({
         knownIds = (started.knownScreenIds || []) as string[];
         setJob({ projectId, knownIds });
       }
+
+      // Cuenta como generación usada solo si se lanzó de verdad.
+      setRunsUsed((n) => n + 1);
 
       await runJob(projectId, knownIds);
     } catch (err) {
@@ -207,8 +222,12 @@ export function DesignPicker({
           <div className="p-6 rounded-xl border-2 border-dashed border-border bg-secondary/20 text-center">
             <Sparkles className="h-10 w-10 mx-auto mb-3 text-primary/60" />
             <p className="text-sm text-muted-foreground mb-4">
-              ¿No tienes diseño? Nuestra IA puede generar 1 diseño profesional
-              de la home basado en la descripción de tu proyecto.
+              ¿No tienes diseño? Nuestra IA puede generar 1 borrador de
+              inspiración para la home, basado en la descripción de tu proyecto.
+            </p>
+            <p className="text-xs text-muted-foreground mb-4">
+              Es solo una referencia visual: el diseño final lo definimos
+              contigo. Tienes hasta 2 generaciones por cotización.
             </p>
             <Button
               onClick={generateDesigns}
@@ -250,15 +269,18 @@ export function DesignPicker({
       {error && (
         <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 mb-4">
           <p className="text-sm text-destructive">{error}</p>
-          <Button
-            onClick={generateDesigns}
-            variant="outline"
-            size="sm"
-            className="mt-2"
-          >
-            <RefreshCw className="h-3.5 w-3.5 mr-1" />
-            Reintentar
-          </Button>
+          {!limitReached && (
+            <Button
+              onClick={generateDesigns}
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              disabled={isGenerating}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              Reintentar
+            </Button>
+          )}
         </div>
       )}
 
@@ -286,7 +308,12 @@ export function DesignPicker({
                     )}
                   >
                     <div className="p-3 bg-secondary/30 flex items-center justify-between">
-                      <span className="text-sm font-medium">{design.label}</span>
+                      <span className="text-sm font-medium flex items-center gap-2">
+                        {design.label}
+                        <Badge variant="secondary" className="text-[10px] font-mono">
+                          Borrador IA
+                        </Badge>
+                      </span>
                       <div className="flex items-center gap-2">
                         <Button
                           variant="ghost"
@@ -324,6 +351,7 @@ export function DesignPicker({
                       <img
                         src={isMobile ? design.mobileUrl : design.desktopUrl}
                         alt={design.label}
+                        loading="lazy"
                         className="w-full h-full object-contain"
                       />
                     </div>
@@ -337,15 +365,28 @@ export function DesignPicker({
                 onClick={generateDesigns}
                 variant="outline"
                 className="flex-1"
-                disabled={isGenerating}
+                disabled={isGenerating || limitReached}
+                title={
+                  limitReached
+                    ? "Ya usaste tus 2 generaciones"
+                    : runsUsed === 0
+                      ? "Te quedan 2 generaciones"
+                      : "Te queda 1 generación"
+                }
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Regenerar diseño
+                Regenerar diseño ({runsUsed}/{MAX_RUNS})
               </Button>
               <Button onClick={onSkip} variant="ghost" className="flex-1">
                 Omitir
               </Button>
             </div>
+            {limitReached && (
+              <p className="text-xs text-muted-foreground text-center">
+                Llegaste al límite de 2 generaciones por cotización. Continúa
+                con el diseño actual como referencia u omite este paso.
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
