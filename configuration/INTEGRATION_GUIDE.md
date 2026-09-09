@@ -55,7 +55,7 @@ Ve a Vercel → Settings → Environment Variables y agrega las 3 keys.
 ### Paso 2 — Agregar en Vercel
 ```
 AI_API_KEY=AIzaSy...
-AI_MODEL=gemini-2.5-flash
+AI_MODEL=gemini-3.6-flash
 ```
 
 ---
@@ -130,7 +130,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 # Gemini IA
 AI_API_KEY=
-AI_MODEL=gemini-2.5-flash
+AI_MODEL=gemini-3.6-flash
 AI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
 
 # Telegram

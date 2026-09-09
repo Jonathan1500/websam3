@@ -37,7 +37,7 @@ function buildProviderChain(): Provider[] {
         process.env.AI_API_URL ||
         'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       apiKey: geminiKey,
-      model: process.env.AI_MODEL || 'gemini-2.5-flash',
+      model: process.env.AI_MODEL || 'gemini-3.6-flash',
     });
   }
 
@@ -58,7 +58,9 @@ function buildProviderChain(): Provider[] {
       apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
       apiKey: openrouterKey,
       model:
-        process.env.OPENROUTER_MODEL || 'google/gemini-2.0-flash:free',
+        // Router automatico de modelos gratis: OpenRouter elige uno
+        // disponible (los IDs :free especificos se dan de baja con frecuencia).
+        process.env.OPENROUTER_MODEL || 'openrouter/free',
       extraHeaders: {
         'HTTP-Referer':
           process.env.NEXT_PUBLIC_APP_URL || 'https://websam3.vercel.app',

@@ -22,20 +22,19 @@ Abre `.env.local` y agrega:
 
 ```
 AI_API_KEY=AIzaSy... (tu key aqui)
-AI_MODEL=gemini-2.5-flash
+AI_MODEL=gemini-3.6-flash
 ```
 
 ---
 
 ## 3. Modelos disponibles (gratis)
 
-| Modelo | Velocidad | Calidad | Limite diario |
-|--------|-----------|---------|---------------|
-| `gemini-2.5-flash` | Rapido | Buena | 250 requests |
-| `gemini-2.5-flash-lite` | Muy rapido | Acceptable | 1000 requests |
-| `gemini-2.5-pro` | Lento | Excelente | 100 requests |
+| Modelo | Velocidad | Calidad | Nota |
+|--------|-----------|---------|------|
+| `gemini-3.6-flash` | Rapido | Excelente | Estable actual (recomendado) |
+| `gemini-2.5-flash-lite` | Muy rapido | Aceptable | Solo si sigue disponible en tu cuenta |
 
-**Recomendado:** `gemini-2.5-flash` (mejor balance)
+**Recomendado:** `gemini-3.6-flash` (`gemini-2.5-flash` ya no esta disponible para cuentas nuevas)
 
 ---
 
@@ -56,7 +55,7 @@ En el dashboard de Vercel, ve a **Settings > Environment Variables** y agrega:
 
 ```
 AI_API_KEY=tu_api_key
-AI_MODEL=gemini-2.5-flash
+AI_MODEL=gemini-3.6-flash
 ```
 
 ---
@@ -113,13 +112,13 @@ AI_MODEL=mistral-small-latest
 ```
 Obtener key: https://console.mistral.ai
 
-### OpenRouter (varios modelos)
+### OpenRouter (varios modelos, respaldo automatico)
+El proyecto ya trae cadena Gemini -> Groq -> OpenRouter. Solo agrega:
 ```
-AI_API_URL=https://openrouter.ai/api/v1/chat/completions
-AI_API_KEY=tu_openrouter_key
-AI_MODEL=google/gemini-2.0-flash:free
+OPENROUTER_API_KEY=tu_openrouter_key
+OPENROUTER_MODEL=openrouter/free
 ```
-Obtener key: https://openrouter.ai
+`openrouter/free` elige solo un modelo gratis disponible (los IDs `:free` fijos se dan de baja seguido, por eso se usa el router). Obtener key: https://openrouter.ai
 
 Todos usan el mismo formato OpenAI-compatible, asi que funcionan sin cambios en el codigo.
 
@@ -130,7 +129,7 @@ Todos usan el mismo formato OpenAI-compatible, asi que funcionan sin cambios en 
 Los logs de la IA se muestran en la consola del servidor:
 
 ```
-[AI Service] Completed in 1234ms, model: gemini-2.5-flash
+[AI Service] Completed via gemini in 1234ms, model: gemini-3.6-flash
 [AI Engine] Intent analysis: quote_request (0.85)
 ```
 
