@@ -155,7 +155,7 @@ export async function POST(request: Request) {
     // Guardar referencia para cerrar la conexion en finally
     stitchClient = stitch as unknown as { close: () => Promise<void> };
 
-    const prompt = buildHomePrompt(description, features, service);
+    const prompt = buildHomePrompt(description, features, service, style);
 
     // UNA sola llamada: genera solo la home en desktop con el modelo FLASH
     // (mucho más rápido que PRO y suficiente para un mockup).
@@ -164,7 +164,14 @@ export async function POST(request: Request) {
     const t1 = Date.now();
     const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
     console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms`);
-    const desktopUrl = await homeScreen.getImage();
+    const stitchUrl = await homeScreen.getImage();
+    // Copia permanente en Storage (si falla, se usa la URL de Stitch).
+    const finalUrl =
+      (await persistDesignImage(
+        stitchUrl,
+        jobToken || project.id,
+        homeScreen.id
+      )) || stitchUrl;
     console.log(`[Stitch API] Total ${Date.now() - t0}ms (screen=${homeScreen.id})`);
 
     // Reutilizamos la misma imagen para el preview movil:
@@ -173,8 +180,8 @@ export async function POST(request: Request) {
       {
         id: homeScreen.id,
         label: "Diseño Home — Moderno y Profesional",
-        desktopUrl,
-        mobileUrl: desktopUrl,
+        desktopUrl: finalUrl,
+        mobileUrl: finalUrl,
       },
     ];
 

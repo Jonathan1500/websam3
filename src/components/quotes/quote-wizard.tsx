@@ -289,6 +289,8 @@ export function QuoteWizard() {
                 description={formData.description}
                 features={formData.features}
                 service={formData.service}
+                designStyle={formData.designStyle}
+                onStyleChange={(v) => updateField("designStyle", v)}
                 selectedDesign={formData.selectedDesign}
                 onSelectDesign={(v) => updateField("selectedDesign", v)}
                 onSkipDesign={() => nextStep()}
@@ -527,6 +529,8 @@ function StepDesign({
   description,
   features,
   service,
+  designStyle,
+  onStyleChange,
   selectedDesign,
   onSelectDesign,
   onSkipDesign,
@@ -539,6 +543,8 @@ function StepDesign({
   description: string;
   features: string;
   service: string;
+  designStyle: string;
+  onStyleChange: (v: string) => void;
   selectedDesign: { id: string; label: string; desktopUrl: string; mobileUrl: string } | null;
   onSelectDesign: (v: { id: string; label: string; desktopUrl: string; mobileUrl: string }) => void;
   onSkipDesign: () => void;
@@ -624,6 +630,8 @@ function StepDesign({
             description={description}
             features={features}
             service={service}
+            designStyle={designStyle}
+            onStyleChange={onStyleChange}
             selectedDesign={selectedDesign}
             onSelect={onSelectDesign}
             onSkip={onSkipDesign}

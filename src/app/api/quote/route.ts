@@ -52,6 +52,16 @@ const quoteRequestSchema = z.object({
     (val) => !val || val.length <= 2000,
     "Design details too long"
   ),
+  designStyle: z.string().max(30).nullable().optional(),
+  selectedDesign: z
+    .object({
+      id: z.string().max(100),
+      label: z.string().max(200),
+      desktopUrl: z.string().url().max(2000),
+      mobileUrl: z.string().url().max(2000),
+    })
+    .nullable()
+    .optional(),
   hostingOption: z.enum(["both", "domain", "hosting", "none"]),
   hostingDetails: z.string().nullable().optional().refine(
     (val) => !val || val.length <= 1000,
@@ -173,6 +183,10 @@ export async function POST(request: NextRequest) {
           : data.designDetails
             ? `Diseño parcial: ${data.designDetails}`
             : "Diseño parcial",
+      data.designStyle ? `Estilo base elegido: ${data.designStyle}` : null,
+      data.selectedDesign
+        ? `Diseño IA de referencia (${data.selectedDesign.label}): ${data.selectedDesign.desktopUrl}`
+        : null,
       `Hosting: ${data.hostingOption}${data.hostingDetails ? ` - ${data.hostingDetails}` : ""}`,
     ]
       .filter(Boolean)

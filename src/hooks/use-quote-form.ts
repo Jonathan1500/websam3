@@ -68,6 +68,7 @@ export type QuoteFormData = {
   features: string;
   hasDesign: "yes" | "no" | "partial" | "";
   designDetails: string;
+  designStyle: string;
   selectedDesign: DesignVariant | null;
   hostingOption: "both" | "domain" | "hosting" | "none" | "";
   hostingDetails: string;
@@ -86,6 +87,7 @@ const initialFormData: QuoteFormData = {
   features: "",
   hasDesign: "",
   designDetails: "",
+  designStyle: "",
   selectedDesign: null,
   hostingOption: "",
   hostingDetails: "",
@@ -198,6 +200,7 @@ export function useQuoteForm() {
         features: formData.features || null,
         hasDesign: formData.hasDesign,
         designDetails: formData.designDetails || null,
+        designStyle: formData.designStyle || null,
         selectedDesign: formData.selectedDesign
           ? {
               id: formData.selectedDesign.id,

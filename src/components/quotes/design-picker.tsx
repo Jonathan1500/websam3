@@ -25,15 +25,37 @@ interface DesignPickerProps {
   description: string;
   features: string;
   service: string;
+  designStyle: string;
+  onStyleChange: (v: string) => void;
   selectedDesign: DesignVariant | null;
   onSelect: (design: DesignVariant) => void;
   onSkip: () => void;
 }
 
+export const STYLE_PRESETS = [
+  {
+    id: "moderno",
+    label: "Moderno Oscuro",
+    desc: "Fondo oscuro, acentos violeta y cian",
+  },
+  {
+    id: "corporativo",
+    label: "Claro Corporativo",
+    desc: "Fondo blanco, azul serio y profesional",
+  },
+  {
+    id: "vibrante",
+    label: "Creativo Vibrante",
+    desc: "Colores intensos y enérgicos",
+  },
+] as const;
+
 export function DesignPicker({
   description,
   features,
   service,
+  designStyle,
+  onStyleChange,
   selectedDesign,
   onSelect,
   onSkip,
@@ -47,7 +69,7 @@ export function DesignPicker({
   >({});
   // Proyecto del intento actual: se reutiliza al reintentar para poder
   // recuperar el diseño aunque una llamada anterior se haya cortado.
-  const [job, setJob] = useState<{ projectId: string; knownIds: string[] } | null>(null);
+  const [job, setJob] = useState<{ projectId: string; knownIds: string[]; jobToken: string } | null>(null);
   // Límite anti-abuso y de cuota: 1 generación + 1 regeneración por cotización.
   const [runsUsed, setRunsUsed] = useState(0);
   const MAX_RUNS = 2;
@@ -88,13 +110,13 @@ export function DesignPicker({
   // Lanza la generación en Stitch. Puede tardar más que el límite del
   // servidor (60s): en ese caso Stitch SIGUE trabajando en segundo plano y
   // el diseño se recoge después con pollLatest().
-  const tryGenerateOnce = async (projectId: string) => {
+  const tryGenerateOnce = async (projectId: string, jobToken: string) => {
     const data = await fetchJson(
       "/api/stitch/generate",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, features, service, projectId }),
+        body: JSON.stringify({ description, features, service, projectId, jobToken, style: designStyle || undefined }),
       },
       GENERATE_TIMEOUT_MS
     );
@@ -102,20 +124,21 @@ export function DesignPicker({
   };
 
   // Pregunta si ya hay diseños nuevos listos en el proyecto.
-  const pollLatest = async (projectId: string, knownIds: string[]) => {
+  const pollLatest = async (projectId: string, knownIds: string[], jobToken: string) => {
     const params = new URLSearchParams({
       projectId,
       knownIds: knownIds.join(","),
+      jobToken,
     });
     const data = await fetchJson(`/api/stitch/latest?${params.toString()}`);
     return (data.designs || []) as DesignVariant[];
   };
 
-  const runJob = async (projectId: string, knownIds: string[]) => {
+  const runJob = async (projectId: string, knownIds: string[], jobToken: string) => {
     // 1. Intentar generación directa (si responde a tiempo, listo).
     setPhase("generating");
     try {
-      const direct = await tryGenerateOnce(projectId);
+      const direct = await tryGenerateOnce(projectId, jobToken);
       if (direct.length > 0) {
         setDesigns(direct);
         return;
@@ -136,7 +159,7 @@ export function DesignPicker({
     while (Date.now() < deadline) {
       await wait(POLL_INTERVAL_MS);
       try {
-        const found = await pollLatest(projectId, knownIds);
+        const found = await pollLatest(projectId, knownIds, jobToken);
         if (found.length > 0) {
           setDesigns(found);
           return;
@@ -166,25 +189,27 @@ export function DesignPicker({
       // diseño que Stitch ya haya terminado.
       let projectId = job?.projectId;
       let knownIds = job?.knownIds ?? [];
+      let jobToken = job?.jobToken;
 
-      if (!projectId) {
+      if (!projectId || !jobToken) {
+        jobToken = crypto.randomUUID();
         const started = await fetchJson("/api/stitch/start", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            jobToken: crypto.randomUUID(),
+            jobToken,
             service,
           }),
         });
         projectId = started.projectId as string;
         knownIds = (started.knownScreenIds || []) as string[];
-        setJob({ projectId, knownIds });
+        setJob({ projectId, knownIds, jobToken });
       }
 
       // Cuenta como generación usada solo si se lanzó de verdad.
       setRunsUsed((n) => n + 1);
 
-      await runJob(projectId, knownIds);
+      await runJob(projectId, knownIds, jobToken);
     } catch (err) {
       if (err instanceof NonRetryableError) {
         setError(err.message);
@@ -216,6 +241,90 @@ export function DesignPicker({
       <p className="text-muted-foreground mb-6">
         ¿Cuentas con diseño del proyecto?
       </p>
+
+      {/* Galería de estilos base: instantánea, sin IA. Si luego generas con
+          IA, el estilo elegido guía el resultado. */}
+      <div className="mb-6">
+        <p className="text-sm font-medium mb-1">
+          Elige un estilo base <span className="text-muted-foreground font-normal">(opcional)</span>
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {STYLE_PRESETS.map((preset) => {
+            const selected = designStyle === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={isGenerating}
+                onClick={() => onStyleChange(selected ? "" : preset.id)}
+                className={cn(
+                  "rounded-xl border-2 overflow-hidden text-left transition-all",
+                  selected
+                    ? "border-primary ring-2 ring-primary/20"
+                    : "border-border hover:border-primary/30"
+                )}
+              >
+                {preset.id === "moderno" && (
+                  <div className="bg-neutral-950 p-2 space-y-1.5">
+                    <div className="flex gap-1">
+                      <div className="h-1.5 w-1.5 rounded-full bg-neutral-700" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-neutral-700" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                    </div>
+                    <div className="h-2 w-3/4 rounded bg-gradient-to-r from-violet-500 to-cyan-400" />
+                    <div className="h-1.5 w-full rounded bg-neutral-800" />
+                    <div className="h-1.5 w-2/3 rounded bg-neutral-800" />
+                    <div className="flex gap-1 pt-0.5">
+                      <div className="h-3 flex-1 rounded bg-neutral-900 border border-neutral-800" />
+                      <div className="h-3 flex-1 rounded bg-neutral-900 border border-neutral-800" />
+                    </div>
+                  </div>
+                )}
+                {preset.id === "corporativo" && (
+                  <div className="bg-white p-2 space-y-1.5">
+                    <div className="flex gap-1">
+                      <div className="h-1.5 w-1.5 rounded-full bg-slate-200" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-slate-200" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-blue-800" />
+                    </div>
+                    <div className="h-2 w-3/4 rounded bg-blue-900" />
+                    <div className="h-1.5 w-full rounded bg-slate-200" />
+                    <div className="h-1.5 w-2/3 rounded bg-slate-200" />
+                    <div className="flex gap-1 pt-0.5">
+                      <div className="h-3 flex-1 rounded border border-slate-200" />
+                      <div className="h-3 flex-1 rounded border border-slate-200" />
+                    </div>
+                  </div>
+                )}
+                {preset.id === "vibrante" && (
+                  <div className="bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 p-2 space-y-1.5">
+                    <div className="flex gap-1">
+                      <div className="h-1.5 w-1.5 rounded-full bg-white/70" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-white/70" />
+                      <div className="h-1.5 w-1.5 rounded-full bg-yellow-300" />
+                    </div>
+                    <div className="h-2 w-3/4 rounded bg-white" />
+                    <div className="h-1.5 w-full rounded bg-white/60" />
+                    <div className="h-1.5 w-2/3 rounded bg-white/60" />
+                    <div className="flex gap-1 pt-0.5">
+                      <div className="h-3 flex-1 rounded bg-white/25" />
+                      <div className="h-3 flex-1 rounded bg-yellow-300" />
+                    </div>
+                  </div>
+                )}
+                <div className="p-2">
+                  <p className={cn("text-xs font-medium", selected ? "text-primary" : "text-foreground")}>
+                    {preset.label}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground leading-tight">
+                    {preset.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {designs.length === 0 && !isGenerating && (
         <div className="space-y-4">
