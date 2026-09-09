@@ -109,17 +109,25 @@ export async function POST(request: Request) {
     // Import dinamico para no romper el build si el SDK falla
     const { stitch } = await import("@google/stitch-sdk");
 
-    const projectTitle = `Home - ${service || "proyecto"} - ${Date.now()}`;
-    const project = await stitch.createProject(projectTitle);
+    // Reutilizar proyecto fijo si existe (evita la llamada createProject y
+    // ahorra varios segundos). Configúralo con STITCH_PROJECT_ID en .env.local
+    // (el ID numérico que devuelve Stitch, ej. "4044680601076201931").
+    const existingProjectId = process.env.STITCH_PROJECT_ID;
+    const project = existingProjectId
+      ? stitch.project(existingProjectId)
+      : await stitch.createProject(
+          `Home - ${service || "proyecto"} - ${Date.now()}`
+        );
     // Guardar referencia para cerrar la conexion en finally
     stitchClient = stitch as unknown as { close: () => Promise<void> };
 
     const prompt = buildHomePrompt(description, features, service);
 
-    // UNA sola llamada: genera solo la home en desktop.
+    // UNA sola llamada: genera solo la home en desktop con el modelo FLASH
+    // (mucho más rápido que PRO y suficiente para un mockup).
     // Evita variants() y edit() para no superar el timeout del serverless
     // (antes eran 3-4 llamadas IA encadenadas = 2-3 min -> "Failed to fetch").
-    const homeScreen = await project.generate(prompt, "DESKTOP");
+    const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
     const desktopUrl = await homeScreen.getImage();
 
     // Reutilizamos la misma imagen para el preview movil:

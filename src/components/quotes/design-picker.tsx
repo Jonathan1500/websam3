@@ -64,7 +64,12 @@ export function DesignPicker({
       const contentType = response.headers.get("content-type") ?? "";
       const result = contentType.includes("application/json")
         ? await response.json()
-        : { error: `Respuesta inesperada del servidor (HTTP ${response.status})` };
+        : {
+            error:
+              response.status === 504
+                ? "El servidor agotó el tiempo de espera (límite de 60s). La IA a veces tarda más en el primer intento: pulsa Reintentar, normalmente el segundo intento responde más rápido."
+                : `Respuesta inesperada del servidor (HTTP ${response.status})`,
+          };
 
       if (!response.ok) {
         throw new Error(result.error || "Error al generar el diseño");
