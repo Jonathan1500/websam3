@@ -76,8 +76,8 @@ export function DesignPicker({
   const limitReached = runsUsed >= MAX_RUNS;
 
   const GENERATE_TIMEOUT_MS = 70_000;
-  const POLL_INTERVAL_MS = 15_000;
-  const POLL_MAX_WAIT_MS = 3.5 * 60_000;
+  const POLL_INTERVAL_MS = 7_000;
+  const POLL_MAX_WAIT_MS = 5 * 60_000;
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

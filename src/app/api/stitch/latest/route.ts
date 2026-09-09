@@ -43,7 +43,17 @@ export async function GET(request: Request) {
     const designs = [];
     for (const screen of fresh) {
       try {
-        const imageUrl = await screen.getImage();
+        // Reintentar getImage hasta 2 veces por si la imagen aún se está procesando
+        let imageUrl: string | null = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            imageUrl = await screen.getImage();
+            if (imageUrl) break;
+          } catch {
+            await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+          }
+        }
+        if (!imageUrl) throw new Error("getImage empty");
         // Guardar copia permanente; si falla, usar la URL de Stitch.
         const storedUrl =
           (await persistDesignImage(imageUrl, jobToken, screen.id)) || imageUrl;
