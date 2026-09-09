@@ -93,6 +93,14 @@ export async function POST(request: NextRequest) {
       .select("*")
       .eq("quote_id", quoteId);
 
+    // Extraer URL de diseño de las notas del lead
+    let designUrl: string | undefined;
+    const notesText = lead?.notes || "";
+    const urlMatch = notesText.match(/https?:\/\/[^\s)]+/);
+    if (urlMatch) {
+      designUrl = urlMatch[0];
+    }
+
     const pdfData: QuotePDFData = {
       quote_number: quote.quote_number || "001",
       date: new Date(quote.created_at).toLocaleDateString("es-GT", {
@@ -123,9 +131,10 @@ export async function POST(request: NextRequest) {
           })
         : "",
       notes: quote.notes || undefined,
+      designUrl,
     };
 
-    const doc = generateQuotePDF(pdfData);
+    const doc = await generateQuotePDF(pdfData);
     const pdfBase64 = doc.output("datauristring");
 
     const caption = `📄 <b>Cotización #${quote.quote_number || quoteId.slice(0, 8)}</b>\n\n` +

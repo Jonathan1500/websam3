@@ -22,6 +22,7 @@ export interface QuotePDFData {
   estimated_hours_max: number;
   valid_until: string;
   notes?: string;
+  designUrl?: string;
 }
 
 const COLORS = {
@@ -45,7 +46,7 @@ function drawLine(
   doc.line(x1, y, x2, y);
 }
 
-export function generateQuotePDF(quote: QuotePDFData): jsPDF {
+export async function generateQuotePDF(quote: QuotePDFData): Promise<jsPDF> {
   const doc = new jsPDF("p", "mm", "a4");
   const pageWidth = 210;
   const margin = 20;
@@ -260,12 +261,49 @@ export function generateQuotePDF(quote: QuotePDFData): jsPDF {
 
     const noteLines = doc.splitTextToSize(quote.notes, contentWidth);
     for (const line of noteLines) {
-      if (y > 270) {
+      if (y > 250) {
         doc.addPage();
         y = 20;
       }
       doc.text(line, margin, y);
       y += 5;
+    }
+  }
+
+  // ─── Design Preview ───
+  if (quote.designUrl) {
+    try {
+      const res = await fetch(quote.designUrl);
+      const buf = Buffer.from(await res.arrayBuffer());
+      const base64 = Buffer.from(buf).toString("base64");
+      const dataUrl = `data:image/png;base64,${base64}`;
+      // Add new page for design
+      doc.addPage();
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(...COLORS.primary);
+      doc.text("DISEÑO DE REFERENCIA", margin, 20);
+      // Insert image, fit width
+      const imgWidth = contentWidth;
+      const imgHeight = 120; // approx
+      doc.addImage(dataUrl, "PNG", margin, 30, imgWidth, imgHeight);
+      y = 30 + imgHeight + 10;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(`Enlace: ${quote.designUrl}`, margin, y);
+    } catch (e) {
+      console.error("Failed to embed design image:", e);
+      // Fallback: just add link text
+      doc.addPage();
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(...COLORS.primary);
+      doc.text("DISEÑO DE REFERENCIA", margin, 20);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(`Enlace: ${quote.designUrl}`, margin, 30);
     }
   }
 
