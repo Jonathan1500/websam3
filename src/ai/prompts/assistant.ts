@@ -2,16 +2,23 @@ export function getAssistantPrompt(context: {
   service?: string;
   projectType?: string;
   conversationHistory?: string[];
+  currentMessage?: string;
 }) {
-  const { service, projectType, conversationHistory = [] } = context;
+  const {
+    service,
+    projectType,
+    conversationHistory = [],
+    currentMessage = '',
+  } = context;
 
-  const formattedHistory = conversationHistory
-    .map((msg, i) => `${i % 2 === 0 ? 'Usuario' : 'Asistente'}: ${msg}`)
-    .join('\n');
+  // conversationHistory ya viene con formato "role: content" desde el route,
+  // no re-etiquetar por posicion (antes alternaba Usuario/Asistente por indice
+  // y duplicaba el prefijo, lo que confundia al modelo).
+  const formattedHistory = conversationHistory.join('\n');
 
   const serviceContext = service
-    ? `El usuario esta interesado en: ${service}`
-    : '';
+    ? `El usuario esta interesado en: ${service}. Responde con informacion especifica y util sobre ${service} (caracteristicas, tiempos estimados, proceso de trabajo) en lugar de respuestas genericas.`
+    : 'Si el usuario menciona un servicio (WordPress, WooCommerce, Laravel, Next.js, IA, automatizacion), responde sobre ese servicio en concreto.';
 
   const projectContext = projectType
     ? `Tipo de proyecto: ${projectType}`
@@ -52,6 +59,7 @@ Tipos de Preguntas:
 
 Directrices de Respuesta:
 - Se conversacional y amigable, no agresivo en ventas
+- Responde DIRECTAMENTE al ultimo mensaje del usuario: haz referencia a lo que dijo (palabras clave, servicio mencionado, duda concreta). Nunca repitas una respuesta generica.
 - Menciona sus necesidades y objetivos especificos
 - Proporciona ejemplos o casos de estudio cuando sea util
 - Se honesto sobre tiempos y complejidad
@@ -62,9 +70,14 @@ Directrices de Respuesta:
 
 Responde como un asistente util. Mantene las respuestas concisas (2-4 oraciones) y siempre incluye una pregunta de seguimiento.`;
 
-  const userMessage = conversationHistory.length > 0
-    ? `Continua la conversacion basandote en el historial anterior. El ultimo mensaje del usuario necesita una respuesta.`
-    : `Inicia la conversacion. El usuario esta contactando por primera vez.`;
+  // El mensaje actual SIEMPRE se envia al modelo. Antes se enviaba un texto
+  // generico ("Continua la conversacion...") sin el contenido real del
+  // usuario, por eso el asistente respondia siempre lo mismo.
+  const userMessage = currentMessage
+    ? `Historial previo:\n${formattedHistory || 'Sin mensajes previos'}\n\nUltimo mensaje del usuario (responde a ESTO):\n"${currentMessage}"`
+    : conversationHistory.length > 0
+      ? `Continua la conversacion basandote en el historial anterior. El ultimo mensaje del usuario necesita una respuesta.`
+      : `Inicia la conversacion. El usuario esta contactando por primera vez.`;
 
   return { systemPrompt, userMessage };
 }

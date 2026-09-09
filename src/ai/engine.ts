@@ -102,8 +102,47 @@ function analyzeProjectFallback(requirements: object): QuoteAnalysis {
 function generateAssistantFallback(context: {
   service?: string;
   projectType?: string;
+  currentMessage?: string;
 }): string {
-  const { service, projectType } = context;
+  const { service, projectType, currentMessage } = context;
+  const text = `${currentMessage ?? ''} ${service ?? ''}`.toLowerCase();
+
+  const mentions = (...keywords: string[]) =>
+    keywords.some((kw) => text.includes(kw));
+
+  // Respuestas contextuales por tema para que el widget no repita siempre
+  // lo mismo cuando la API de IA no esta configurada (AI_API_KEY vacia).
+  if (mentions('woocommerce', 'tienda', 'e-commerce', 'ecommerce', 'catalogo', 'carrito')) {
+    return `Perfecto, trabajamos con WooCommerce para tiendas en linea (catalogo, carrito, pagos, envios y cupones). Para darte una estimacion util, cuentame: cuantos productos tendrias y que metodo de pago quieres usar?`;
+  }
+
+  if (mentions('wordpress', 'wordpres', 'blog', 'pagina web', 'sitio web')) {
+    return `Buena eleccion, desarrollamos sitios en WordPress a medida (rapidos, optimizados para SEO y faciles de administrar). Para orientarte mejor, que tipo de sitio necesitas: corporativo, blog, portafolio o algo con funciones especiales?`;
+  }
+
+  if (mentions('laravel', 'php', 'sistema', 'panel', 'dashboard', 'api')) {
+    return `Trabajamos con Laravel para sistemas y aplicaciones robustas en PHP (paneles, APIs, roles de usuario). Que funcionalidad principal deberia tener tu sistema?`;
+  }
+
+  if (mentions('next.js', 'nextjs', 'react', 'aplicacion', 'app', 'saas', 'plataforma')) {
+    return `Desarrollamos aplicaciones modernas con Next.js y React (rapidas y escalables). Que deberia hacer tu aplicacion y quienes la usarian?`;
+  }
+
+  if (
+    mentions('inteligencia artificial', ' ia', 'chatbot', 'automatiza', 'automatizacion', 'bot')
+  ) {
+    return `Implementamos IA y automatizacion (chatbots, flujos automaticos, integracion con tus herramientas). Que tarea repetitiva te gustaria automatizar primero?`;
+  }
+
+  if (
+    mentions('precio', 'costo', 'cotiz', 'presupuesto', 'cuanto', 'tarifa', 'cuesta')
+  ) {
+    return `Con gusto te preparamos una cotizacion. El precio depende del alcance (paginas, funciones, diseno). Cuentame que necesitas y te doy un rango estimado, te parece?`;
+  }
+
+  if (mentions('hola', 'buenas', 'buenos dias', 'buenas tardes', 'hey')) {
+    return `Hola! Soy el asistente de SamDevGT. Trabajamos con WordPress, WooCommerce, Laravel, Next.js, IA y automatizacion. Que proyecto tienes en mente?`;
+  }
 
   if (projectType) {
     return `Me encantaria ayudarte con tu proyecto de ${projectType}${service ? ` relacionado con ${service}` : ''}. Para darte la mejor estimacion, podrias contarme mas sobre las caracteristicas especificas que necesitas?`;
@@ -113,7 +152,43 @@ function generateAssistantFallback(context: {
     return `Excelente opcion! Tenemos amplia experiencia con ${service}. Podrias contarme un poco mas sobre lo que estas buscando construir?`;
   }
 
+  // Eco del mensaje para demostrar que el asistente si "escucho".
+  if (currentMessage && currentMessage.trim().length > 0) {
+    const short =
+      currentMessage.trim().length > 80
+        ? `${currentMessage.trim().slice(0, 80)}...`
+        : currentMessage.trim();
+    return `Gracias por tu mensaje sobre "${short}". Para ayudarte mejor, podrias darme un poco mas de contexto sobre lo que buscas (tipo de proyecto, objetivos, plazos)?`;
+  }
+
   return "Gracias por contactarnos! Me encantaria conocer mas sobre tu proyecto. Podrias contarme que estas buscando construir y que requisitos tienes en mente?";
+}
+
+export function detectServiceFromMessage(message: string): string | undefined {
+  const lower = message.toLowerCase();
+  if (lower.includes('woocommerce') || lower.includes('tienda en linea') || lower.includes('tienda online')) {
+    return 'WooCommerce';
+  }
+  if (lower.includes('wordpress') || lower.includes('wordpres')) {
+    return 'WordPress';
+  }
+  if (lower.includes('laravel')) {
+    return 'Laravel';
+  }
+  if (lower.includes('next.js') || lower.includes('nextjs') || lower.includes('react')) {
+    return 'Next.js';
+  }
+  if (
+    lower.includes('inteligencia artificial') ||
+    lower.includes('chatbot') ||
+    lower.match(/\bia\b/)
+  ) {
+    return 'Inteligencia Artificial';
+  }
+  if (lower.includes('automatiz')) {
+    return 'Automatizacion';
+  }
+  return undefined;
 }
 
 export const aiEngine = {
@@ -239,6 +314,7 @@ export const aiEngine = {
     service?: string;
     projectType?: string;
     conversationHistory?: string[];
+    currentMessage?: string;
   }): Promise<string> {
     try {
       const { systemPrompt, userMessage } = getAssistantPrompt(context);

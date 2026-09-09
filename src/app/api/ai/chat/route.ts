@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { aiEngine } from "@/ai/engine";
+import { aiEngine, detectServiceFromMessage } from "@/ai/engine";
 import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-logger";
 
@@ -116,11 +116,18 @@ export async function POST(request: Request) {
     // Analyze intent
     const intent = await aiEngine.analyzeIntent(message);
 
-    // Build conversation history for AI
+    // Detectar servicio mencionado para dar contexto (antes no se pasaba
+    // nada y el asistente respondia siempre generico).
+    const service = detectServiceFromMessage(message);
+
+    // Build conversation history for AI (incluye historial previo + mensaje
+    // actual; antes solo iba el historial viejo y el modelo nunca veia lo
+    // que el usuario acababa de escribir).
     const conversationHistory: string[] = [];
     if (history) {
       history.forEach((m) => conversationHistory.push(`${m.role}: ${m.content}`));
     }
+    conversationHistory.push(`user: ${message}`);
 
     let projectType: string | undefined;
     if (
@@ -134,10 +141,13 @@ export async function POST(request: Request) {
       projectType = requirements.project_type;
     }
 
-    // Generate AI response
+    // Generate AI response (se pasa el mensaje actual + servicio para que
+    // la respuesta sea especifica y no siempre la misma).
     const response = await aiEngine.generateResponse({
+      service,
       projectType,
       conversationHistory,
+      currentMessage: message,
     });
 
     // Save assistant message to Supabase if available
