@@ -30,7 +30,7 @@ export const quoteRequestSchema = z.object({
     (val) => !val || val.length <= 1000,
     "Hosting details too long"
   ),
-  budget: z.string().min(1).max(100),
+  budget: z.string().min(1).max(100).optional(),
   deadline: z.string().min(1).max(100),
   contact: z.object({
     name: z.string().min(2).max(100).refine(
