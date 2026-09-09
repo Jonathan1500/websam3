@@ -1,25 +1,57 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { aiEngine } from "@/ai/engine";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
 
 const ChatRequestSchema = z.object({
-  message: z.string().min(1).max(5000),
+  message: z
+    .string()
+    .min(1)
+    .max(5000)
+    .refine(
+      (val) => val.trim().length > 0,
+      "Message cannot be empty or whitespace"
+    ),
   history: z
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string(),
+        content: z.string().max(10000),
       })
     )
+    .max(50)
     .optional(),
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIP(request);
+
+  const rateLimit = checkRateLimit(`chat:${ip}`, RATE_LIMITS.chat);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/ai/chat",
+      details: { remaining: rateLimit.remaining },
+    });
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const validationResult = ChatRequestSchema.safeParse(body);
 
     if (!validationResult.success) {
+      logSecurityEvent({
+        type: "invalid_input",
+        ip,
+        path: "/api/ai/chat",
+        details: { errors: validationResult.error.flatten() },
+      });
       return NextResponse.json(
         {
           error: "Invalid request",

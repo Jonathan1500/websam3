@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
 
 const HOURLY_RATE = 75; // GTQ per hour
 
@@ -39,60 +41,81 @@ function estimateHours(
 }
 
 const quoteRequestSchema = z.object({
-  service: z.string().min(1),
-  description: z.string().min(20),
-  features: z.string().nullable().optional(),
+  service: z.string().min(1).max(50),
+  description: z.string().min(20).max(5000),
+  features: z.string().nullable().optional().refine(
+    (val) => !val || val.length <= 2000,
+    "Features text too long"
+  ),
   hasDesign: z.enum(["yes", "no", "partial"]),
-  designDetails: z.string().nullable().optional(),
+  designDetails: z.string().nullable().optional().refine(
+    (val) => !val || val.length <= 2000,
+    "Design details too long"
+  ),
   hostingOption: z.enum(["both", "domain", "hosting", "none"]),
-  hostingDetails: z.string().nullable().optional(),
-  budget: z.string().min(1),
-  deadline: z.string().min(1),
+  hostingDetails: z.string().nullable().optional().refine(
+    (val) => !val || val.length <= 1000,
+    "Hosting details too long"
+  ),
+  budget: z.string().min(1).max(100),
+  deadline: z.string().min(1).max(100),
   contact: z.object({
-    name: z.string().min(2),
-    company: z.string().nullable().optional(),
-    email: z.string().email(),
-    phone: z.string().nullable().optional(),
-    telegram: z.string().nullable().optional(),
+    name: z.string().min(2).max(100).refine(
+      (val) => /^[a-zA-ZáéíóúñÑ\s'-]+$/.test(val),
+      "Name contains invalid characters"
+    ),
+    company: z.string().nullable().optional().refine(
+      (val) => !val || val.length <= 200,
+      "Company name too long"
+    ),
+    email: z.string().email().max(254).refine(
+      (val) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(val),
+      "Invalid email format"
+    ),
+    phone: z.string().nullable().optional().refine(
+      (val) => !val || /^[\d\s+\-()]{7,20}$/.test(val),
+      "Invalid phone format"
+    ),
+    telegram: z.string().nullable().optional().refine(
+      (val) => !val || /^[a-zA-Z0-9_]{3,32}$/.test(val),
+      "Invalid Telegram username"
+    ),
   }),
   files: z
     .array(
       z.object({
-        name: z.string(),
-        size: z.number(),
-        type: z.string(),
+        name: z.string().max(255),
+        size: z.number().max(10 * 1024 * 1024),
+        type: z.string().refine(
+          (val) => [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "text/plain",
+          ].includes(val),
+          "File type not allowed"
+        ),
       })
     )
     .max(5)
     .optional(),
 });
 
-const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitStore.get(ip);
-
-  if (!entry || now > entry.resetAt) {
-    rateLimitStore.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
-    return true;
-  }
-
-  if (entry.count >= 5) {
-    return false;
-  }
-
-  entry.count++;
-  return true;
-}
-
 export async function POST(request: NextRequest) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
+  const ip = getClientIP(request);
 
-  if (!checkRateLimit(ip)) {
+  const rateLimit = checkRateLimit(`quote:${ip}`, RATE_LIMITS.quote);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/quote",
+      details: { remaining: rateLimit.remaining },
+    });
     return Response.json(
       { error: "Demasiadas solicitudes. Intenta de nuevo en una hora." },
       { status: 429 }

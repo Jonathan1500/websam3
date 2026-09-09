@@ -1,65 +1,61 @@
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/server';
-import { aiEngine } from '@/ai/engine';
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { aiEngine } from "@/ai/engine";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
 
 const AnalyzeRequestSchema = z.object({
   requirements: z.object({
-    project_type: z.string(),
-    features: z.array(z.string()),
-    budget_range: z.string().nullable().optional(),
-    deadline: z.string().nullable().optional(),
-    technology_preferences: z.array(z.string()).nullable().optional(),
+    project_type: z.string().min(1).max(100),
+    features: z.array(z.string().max(200)).max(20),
+    budget_range: z.string().nullable().optional().refine(
+      (val) => !val || val.length <= 100,
+      "Budget range too long"
+    ),
+    deadline: z.string().nullable().optional().refine(
+      (val) => !val || val.length <= 100,
+      "Deadline too long"
+    ),
+    technology_preferences: z.array(z.string().max(50)).nullable().optional(),
     design_status: z
-      .enum(['not_started', 'in_progress', 'completed', 'has_designs'])
+      .enum(["not_started", "in_progress", "completed", "has_designs"])
       .optional(),
-    domain_status: z.enum(['none', 'purchased', 'needs_help']).optional(),
+    domain_status: z.enum(["none", "purchased", "needs_help"]).optional(),
   }),
-  conversation_history: z.array(z.string()).optional(),
+  conversation_history: z.array(z.string().max(5000)).max(50).optional(),
 });
 
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const limit = 3;
-  const windowMs = 60 * 60 * 1000;
-
-  const record = rateLimitMap.get(ip);
-
-  if (!record || now > record.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-
-  if (record.count >= limit) {
-    return false;
-  }
-
-  record.count++;
-  return true;
-}
-
 export async function POST(request: Request) {
+  const ip = getClientIP(request);
+
+  const rateLimit = checkRateLimit(`analyze:${ip}`, RATE_LIMITS.analyze);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/ai/analyze",
+      details: { remaining: rateLimit.remaining },
+    });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Maximum 3 requests per hour." },
+      { status: 429 }
+    );
+  }
+
   try {
-    const ip =
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip') ||
-      'unknown';
-
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json(
-        { error: 'Rate limit exceeded. Maximum 3 requests per hour.' },
-        { status: 429 }
-      );
-    }
-
     const body = await request.json();
     const validationResult = AnalyzeRequestSchema.safeParse(body);
 
     if (!validationResult.success) {
+      logSecurityEvent({
+        type: "invalid_input",
+        ip,
+        path: "/api/ai/analyze",
+        details: { errors: validationResult.error.flatten() },
+      });
       return NextResponse.json(
-        { error: 'Invalid request', details: validationResult.error.flatten() },
+        { error: "Invalid request", details: validationResult.error.flatten() },
         { status: 400 }
       );
     }

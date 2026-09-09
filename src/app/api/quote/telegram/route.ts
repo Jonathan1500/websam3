@@ -1,34 +1,64 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { generateQuotePDF, type QuotePDFData } from "@/lib/pdf-generator";
 import { sendDocument } from "@/telegram/bot";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
+
+const TelegramQuoteSchema = z.object({
+  quoteId: z.string().uuid(),
+  chatId: z.number().int().positive(),
+});
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIP(request);
+
+  const rateLimit = checkRateLimit(`telegram:${ip}`, RATE_LIMITS.quote);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/quote/telegram",
+      details: { remaining: rateLimit.remaining },
+    });
+    return Response.json(
+      { error: "Demasiadas solicitudes. Intenta de nuevo más tarde." },
+      { status: 429 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
   } catch {
+    logSecurityEvent({
+      type: "invalid_input",
+      ip,
+      path: "/api/quote/telegram",
+      details: { error: "Invalid JSON" },
+    });
     return Response.json(
       { error: "Cuerpo de solicitud inválido" },
       { status: 400 }
     );
   }
 
-  const { quoteId, chatId } = body as { quoteId?: string; chatId?: number };
-
-  if (!quoteId) {
+  const validationResult = TelegramQuoteSchema.safeParse(body);
+  if (!validationResult.success) {
+    logSecurityEvent({
+      type: "invalid_input",
+      ip,
+      path: "/api/quote/telegram",
+      details: { errors: validationResult.error.flatten() },
+    });
     return Response.json(
-      { error: "Se requiere el ID de la cotización" },
+      { error: "Datos inválidos", details: validationResult.error.flatten() },
       { status: 400 }
     );
   }
 
-  if (!chatId) {
-    return Response.json(
-      { error: "Se requiere el chat ID de Telegram" },
-      { status: 400 }
-    );
-  }
+  const { quoteId, chatId } = validationResult.data;
 
   try {
     const supabase = await createServiceClient();

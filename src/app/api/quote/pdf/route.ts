@@ -1,17 +1,34 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { generateQuotePDF, type QuotePDFData } from "@/lib/pdf-generator";
+import { logSecurityEvent } from "@/lib/security-logger";
+import { getClientIP } from "@/lib/rate-limit";
+
+const PDFRequestSchema = z.object({
+  id: z.string().uuid(),
+});
 
 export async function GET(request: NextRequest) {
+  const ip = getClientIP(request);
   const { searchParams } = new URL(request.url);
   const quoteId = searchParams.get("id");
 
-  if (!quoteId) {
+  const validationResult = PDFRequestSchema.safeParse({ id: quoteId });
+  if (!validationResult.success) {
+    logSecurityEvent({
+      type: "invalid_input",
+      ip,
+      path: "/api/quote/pdf",
+      details: { quoteId, errors: validationResult.error.flatten() },
+    });
     return Response.json(
-      { error: "Se requiere el ID de la cotización" },
+      { error: "Se requiere un ID de cotización válido" },
       { status: 400 }
     );
   }
+
+  const { id: validQuoteId } = validationResult.data;
 
   try {
     const supabase = await createServiceClient();
@@ -19,7 +36,7 @@ export async function GET(request: NextRequest) {
     const { data: quote, error: quoteError } = await supabase
       .from("quotes")
       .select("*")
-      .eq("id", quoteId)
+      .eq("id", validQuoteId)
       .single();
 
     if (quoteError || !quote) {
@@ -51,7 +68,7 @@ export async function GET(request: NextRequest) {
     const { data: items } = await supabase
       .from("quote_items")
       .select("*")
-      .eq("quote_id", quoteId);
+      .eq("quote_id", validQuoteId);
 
     const pdfData: QuotePDFData = {
       quote_number: quote.quote_number || "001",
@@ -91,7 +108,7 @@ export async function GET(request: NextRequest) {
     return new Response(pdfBuffer, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="cotizacion-${quote.quote_number || quoteId.slice(0, 8)}.pdf"`,
+        "Content-Disposition": `attachment; filename="cotizacion-${quote.quote_number || validQuoteId.slice(0, 8)}.pdf"`,
       },
     });
   } catch (error) {

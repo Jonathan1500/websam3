@@ -1,21 +1,45 @@
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/server';
-import { pricingEngine } from '@/ai/pricing-engine';
-import type { QuoteAnalysis } from '@/ai/prompts/quote';
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { pricingEngine } from "@/ai/pricing-engine";
+import type { QuoteAnalysis } from "@/ai/prompts/quote";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
 
 const PricingRequestSchema = z.object({
   analysis_id: z.string().uuid(),
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIP(request);
+
+  const rateLimit = checkRateLimit(`pricing:${ip}`, RATE_LIMITS.pricing);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/ai/pricing",
+      details: { remaining: rateLimit.remaining },
+    });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const validationResult = PricingRequestSchema.safeParse(body);
 
     if (!validationResult.success) {
+      logSecurityEvent({
+        type: "invalid_input",
+        ip,
+        path: "/api/ai/pricing",
+        details: { errors: validationResult.error.flatten() },
+      });
       return NextResponse.json(
-        { error: 'Invalid request', details: validationResult.error.flatten() },
+        { error: "Invalid request", details: validationResult.error.flatten() },
         { status: 400 }
       );
     }
