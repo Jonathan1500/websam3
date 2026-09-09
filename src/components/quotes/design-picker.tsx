@@ -141,6 +141,8 @@ export function DesignPicker({
       const direct = await tryGenerateOnce(projectId, jobToken);
       if (direct.length > 0) {
         setDesigns(direct);
+        setIsGenerating(false);
+        setPhase("idle");
         return;
       }
     } catch (err) {
@@ -162,6 +164,8 @@ export function DesignPicker({
         const found = await pollLatest(projectId, knownIds, jobToken);
         if (found.length > 0) {
           setDesigns(found);
+          setIsGenerating(false);
+          setPhase("idle");
           return;
         }
       } catch {
