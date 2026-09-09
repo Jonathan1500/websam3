@@ -5,6 +5,7 @@ import { persistDesignImage } from "@/services/design-storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Vercel Hobby permite max 60s; en local no hay limite.
+// Timeout de 15s para evitar errores de Vercel en el plano gratuito
 // Una sola llamada generate (sin variants ni edit) suele tardar 30-60s.
 export const maxDuration = 15;
 
