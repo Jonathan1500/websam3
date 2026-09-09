@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Full Stack Developer + AI Solutions",
-    template: "%s | Full Stack Developer + AI Solutions",
+    default: "SamDevGT — Full Stack Developer + AI Solutions",
+    template: "%s | SamDevGT",
   },
   description:
     "Full Stack Developer specializing in WordPress, Laravel, Next.js, automation and artificial intelligence. Custom software development, enterprise systems, and AI-powered solutions.",
@@ -75,7 +75,7 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "ProfessionalService",
-              name: "Full Stack Developer + AI Solutions",
+              name: "SamDevGT",
               description:
                 "Full Stack Developer specializing in WordPress, Laravel, Next.js, automation and artificial intelligence.",
               url: process.env.NEXT_PUBLIC_APP_URL,

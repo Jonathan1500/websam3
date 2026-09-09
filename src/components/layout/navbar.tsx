@@ -41,7 +41,7 @@ export function Navbar() {
               FS
             </div>
             <span className="text-lg font-semibold tracking-tight hidden sm:inline">
-              [YOUR BRAND]
+              SamDevGT
             </span>
           </Link>
 

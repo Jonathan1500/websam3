@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: process.env.NEXT_PUBLIC_SITE_NAME || "[YOUR BRAND]",
+  name: process.env.NEXT_PUBLIC_SITE_NAME || "SamDevGT",
   description:
     "Full Stack Developer + AI Solutions — WordPress, Laravel, Next.js, Automation & Artificial Intelligence",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",

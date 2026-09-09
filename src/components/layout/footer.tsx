@@ -31,7 +31,7 @@ export function Footer() {
                 FS
               </div>
               <span className="text-lg font-semibold tracking-tight">
-                [YOUR BRAND]
+                SamDevGT
               </span>
             </Link>
             <p className="text-sm text-muted-foreground max-w-xs">
