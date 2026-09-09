@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
+import type { Quote, Conversation, Attachment } from "@/types";
 import { LeadDetailActions } from "./lead-detail-actions";
 
 const statusColors: Record<string, "default" | "secondary" | "success" | "destructive" | "outline"> = {
@@ -205,7 +206,7 @@ export default async function LeadDetailPage({
             <CardContent>
               {quotes && quotes.length > 0 ? (
                 <div className="space-y-2">
-                  {quotes.map((q) => (
+                  {quotes.map((q: Quote) => (
                     <Link
                       key={q.id}
                       href={`/admin/quotes/${q.id}`}
@@ -239,7 +240,7 @@ export default async function LeadDetailPage({
             <CardContent>
               {conversations && conversations.length > 0 ? (
                 <div className="space-y-2">
-                  {conversations.map((c) => (
+                  {conversations.map((c: Conversation) => (
                     <Link
                       key={c.id}
                       href={`/admin/conversations/${c.id}`}
@@ -276,7 +277,7 @@ export default async function LeadDetailPage({
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {attachments.map((a) => (
+                  {attachments.map((a: Attachment) => (
                     <div
                       key={a.id}
                       className="flex items-center justify-between rounded-lg border border-border p-3"

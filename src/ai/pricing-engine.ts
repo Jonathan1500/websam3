@@ -70,7 +70,7 @@ export const pricingEngine = {
         .eq('active', true);
 
       if (!error && data && data.length > 0) {
-        rules = data.map((row) => ({
+        rules = data.map((row: { technology: string; base_rate: number; complexity_multipliers: Record<string, number> }) => ({
           technology: row.technology,
           base_rate: row.base_rate,
           complexity_multipliers: row.complexity_multipliers || {

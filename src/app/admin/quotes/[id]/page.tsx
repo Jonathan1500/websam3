@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatCurrency } from "@/lib/utils";
+import type { QuoteItem } from "@/types";
 import { QuoteDetailActions } from "./quote-detail-actions";
 
 const statusColors: Record<string, "default" | "secondary" | "success" | "destructive" | "outline"> = {
@@ -87,7 +88,7 @@ export default async function QuoteDetailPage({
                     <div className="col-span-2 text-right">Rate</div>
                     <div className="col-span-2 text-right">Amount</div>
                   </div>
-                  {items.map((item) => (
+                  {items.map((item: QuoteItem) => (
                     <div
                       key={item.id}
                       className="grid grid-cols-12 gap-4 items-center border-t border-border pt-3"

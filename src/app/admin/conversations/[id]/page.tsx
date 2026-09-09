@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import type { Message } from "@/types";
 
 export default async function ConversationDetailPage({
   params,
@@ -72,7 +73,7 @@ export default async function ConversationDetailPage({
             <CardContent className="p-0">
               <div className="max-h-[600px] overflow-y-auto p-6 space-y-4">
                 {messages && messages.length > 0 ? (
-                  messages.map((msg) => (
+                  messages.map((msg: Message) => (
                     <div
                       key={msg.id}
                       className={cn(

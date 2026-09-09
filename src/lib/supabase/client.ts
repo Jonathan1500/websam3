@@ -1,12 +1,12 @@
 import { createBrowserClient } from "@supabase/ssr";
 
-type SupabaseLike = ReturnType<typeof createBrowserClient>;
+let client: ReturnType<typeof createBrowserClient> | null = null;
 
-function createSSRProxy(): SupabaseLike {
+function createSSRProxy() {
   const noop = () => createSSRProxy();
   const promiseResolve = () => Promise.resolve({ data: null, error: null, count: null });
 
-  return new Proxy({} as SupabaseLike, {
+  return new Proxy({} as Record<string, unknown>, {
     get(_target, prop) {
       if (prop === "from" || prop === "auth" || prop === "storage" || prop === "rpc") {
         return () => new Proxy({} as Record<string, unknown>, {
@@ -22,19 +22,21 @@ function createSSRProxy(): SupabaseLike {
   });
 }
 
-let client: SupabaseLike | null = null;
+export function createClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export function createClient(): SupabaseLike {
+  // Return SSR proxy if not configured
+  if (!url || !key || url === "https://placeholder.supabase.co") {
+    return createSSRProxy() as ReturnType<typeof createBrowserClient>;
+  }
+
   if (typeof window === "undefined") {
-    return createSSRProxy();
+    return createSSRProxy() as ReturnType<typeof createBrowserClient>;
   }
 
   if (client) return client;
 
-  client = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
+  client = createBrowserClient(url, key);
   return client;
 }

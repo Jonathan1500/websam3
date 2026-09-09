@@ -5,6 +5,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatCurrency } from "@/lib/utils";
+import type { Lead, Conversation } from "@/types";
 
 export default async function AdminDashboardPage() {
   const supabase = await createServiceClient();
@@ -53,7 +54,7 @@ export default async function AdminDashboardPage() {
   ]);
 
   const potentialRevenue =
-    acceptedQuotes?.reduce((sum, q) => sum + (q.total || 0), 0) ?? 0;
+    acceptedQuotes?.reduce((sum: number, q: { total?: number }) => sum + (q.total || 0), 0) ?? 0;
 
   const stats = [
     { icon: Users, value: totalLeads ?? 0, label: "Total Leads" },
@@ -115,7 +116,7 @@ export default async function AdminDashboardPage() {
           <CardContent>
             {recentLeads && recentLeads.length > 0 ? (
               <div className="space-y-3">
-                {recentLeads.map((lead) => (
+                {recentLeads.map((lead: Lead) => (
                   <a
                     key={lead.id}
                     href={`/admin/leads/${lead.id}`}
@@ -154,7 +155,7 @@ export default async function AdminDashboardPage() {
           <CardContent>
             {recentConversations && recentConversations.length > 0 ? (
               <div className="space-y-3">
-                {recentConversations.map((conv) => (
+                {recentConversations.map((conv: Conversation & { lead?: { name?: string } | null }) => (
                   <a
                     key={conv.id}
                     href={`/admin/conversations/${conv.id}`}

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { aiEngine } from '@/ai/engine';
+import type { Message } from '@/types';
 
 const ChatRequestSchema = z.object({
   message: z.string().min(1).max(5000),
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
 
       if (messages) {
         conversationHistory = messages.map(
-          (m) => `${m.role}: ${m.content}`
+          (m: Pick<Message, 'role' | 'content'>) => `${m.role}: ${m.content}`
         );
       }
     }
