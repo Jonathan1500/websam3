@@ -1,6 +1,7 @@
 export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { persistDesignImage } from "@/services/design-storage";
+import { saveDesign } from "@/services/design-store";
 
 export const runtime = "nodejs";
 
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
     }
 
     const designs = [];
+    let lastDesignId: string | null = null;
     for (const screen of fresh) {
       try {
         // Reintentar getImage hasta 2 veces por si la imagen aún se está procesando
@@ -69,6 +71,16 @@ export async function GET(request: Request) {
         // Guardar copia permanente; si falla, usar la URL de Stitch.
         const storedUrl =
           (await persistDesignImage(imageUrl, jobToken, screen.id)) || imageUrl;
+
+        // Guardar metadata para ruta pública /diseno/[id]
+        const designId = await saveDesign({
+          stitchScreenId: screen.id,
+          stitchProjectId: projectId,
+          previewUrl: storedUrl,
+          designUrl: imageUrl,
+        });
+        if (designId) lastDesignId = designId;
+
         designs.push({
           id: screen.id,
           label: "Diseño Home — Moderno y Profesional",
@@ -82,7 +94,7 @@ export async function GET(request: Request) {
     }
 
     console.log(`[Stitch latest] Returning ${designs.length} designs`);
-    return NextResponse.json({ designs });
+    return NextResponse.json({ designs, designId: lastDesignId });
   } catch (error) {
     console.error("[Stitch API latest] Error:", error);
     return NextResponse.json({ designs: [] }, { status: 200 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -14,6 +14,9 @@ import {
   Clock,
   DollarSign,
   Palette,
+  Share2,
+  Link2,
+  ExternalLink,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,8 +34,31 @@ function QuoteSuccessContent() {
   const hoursMax = searchParams.get("hmax");
   const designUrl = searchParams.get("design");
   const designLabel = searchParams.get("designLabel") || "Diseño de referencia";
+  const designId = searchParams.get("designId");
 
   const hasEstimate = priceMin && priceMax;
+  const [copied, setCopied] = useState(false);
+
+  const publicDesignUrl = designId
+    ? `${siteConfig.url}/diseno/${designId}`
+    : null;
+
+  const handleCopyLink = async () => {
+    if (!publicDesignUrl) return;
+    try {
+      await navigator.clipboard.writeText(publicDesignUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback: no-op
+    }
+  };
+
+  const handleWhatsApp = () => {
+    if (!publicDesignUrl) return;
+    const msg = `Hola, te comparto el diseño generado para mi proyecto:\n\n${publicDesignUrl}`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  };
 
   return (
     <main className="min-h-screen pt-24 pb-16 px-4">
@@ -131,6 +157,55 @@ function QuoteSuccessContent() {
                   Este es un borrador de inspiración generado por IA. El diseño
                   final se adaptará a tus necesidades específicas.
                 </p>
+
+                {/* Botones de acción del diseño */}
+                {publicDesignUrl && (
+                  <div className="flex flex-col gap-2 mt-4">
+                    <Button asChild variant="default" className="w-full">
+                      <Link href={`/diseno/${designId}`}>
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Ver diseño completo
+                      </Link>
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        <a
+                          href={handleWhatsApp() || "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Share2 className="h-4 w-4 mr-2" />
+                          Compartir
+                        </a>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        onClick={handleCopyLink}
+                      >
+                        <Link2 className="h-4 w-4 mr-2" />
+                        {copied ? "¡Enlace copiado!" : "Copiar enlace"}
+                      </Button>
+                    </div>
+                    {designUrl && (
+                      <Button asChild variant="outline" className="w-full">
+                        <a
+                          href={designUrl}
+                          download
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Descargar diseño
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>

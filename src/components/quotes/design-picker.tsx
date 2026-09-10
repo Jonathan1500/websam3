@@ -30,6 +30,7 @@ interface DesignPickerProps {
   selectedDesign: DesignVariant | null;
   onSelect: (design: DesignVariant) => void;
   onSkip: () => void;
+  onDesignIdChange: (designId: string) => void;
   brandColors: { primary: string; secondary: string; accent: string };
 }
 
@@ -60,6 +61,7 @@ export function DesignPicker({
   selectedDesign,
   onSelect,
   onSkip,
+  onDesignIdChange,
   brandColors,
 }: DesignPickerProps) {
   const [designs, setDesigns] = useState<DesignVariant[]>([]);
@@ -132,7 +134,7 @@ export function DesignPicker({
       },
       GENERATE_TIMEOUT_MS
     );
-    return (data.designs || []) as DesignVariant[];
+    return { designs: (data.designs || []) as DesignVariant[], designId: data.designId as string | undefined };
   };
 
   // Pregunta si ya hay diseños nuevos listos en el proyecto.
@@ -144,7 +146,7 @@ export function DesignPicker({
       jobToken,
     });
     const data = await fetchJson(`/api/stitch/latest?${params.toString()}`, undefined, 20_000);
-    return (data.designs || []) as DesignVariant[];
+    return { designs: (data.designs || []) as DesignVariant[], designId: data.designId as string | undefined };
   };
 
   const runJob = async (projectId: string, knownIds: string[], jobToken: string) => {
@@ -152,8 +154,9 @@ export function DesignPicker({
     setPhase("generating");
     try {
       const direct = await tryGenerateOnce(projectId, jobToken);
-      if (direct.length > 0) {
-        setDesigns(direct);
+      if (direct.designs.length > 0) {
+        setDesigns(direct.designs);
+        if (direct.designId) onDesignIdChange(direct.designId);
         setIsGenerating(false);
         setPhase("idle");
         return;
@@ -192,9 +195,10 @@ export function DesignPicker({
       pollCount++;
       try {
         const found = await pollLatest(projectId, knownIds, jobToken);
-        console.log(`[DesignPicker] poll #${pollCount}: ${found.length} designs found`);
-        if (found.length > 0) {
-          setDesigns(found);
+        console.log(`[DesignPicker] poll #${pollCount}: ${found.designs.length} designs found`);
+        if (found.designs.length > 0) {
+          setDesigns(found.designs);
+          if (found.designId) onDesignIdChange(found.designId);
           setIsGenerating(false);
           setPhase("idle");
           return;

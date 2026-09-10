@@ -82,6 +82,7 @@ export type QuoteFormData = {
   designDetails: string;
   designStyle: string;
   selectedDesign: DesignVariant | null;
+  designId: string | null;
   brandColors: {
     primary: string;
     secondary: string;
@@ -107,6 +108,7 @@ const initialFormData: QuoteFormData = {
   designDetails: "",
   designStyle: "",
   selectedDesign: null,
+  designId: null,
   brandColors: {
     primary: "#6D28D9",
     secondary: "#0EA5E9",

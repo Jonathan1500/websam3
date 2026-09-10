@@ -170,6 +170,9 @@ export function QuoteWizard() {
         successParams.set("designLabel", formData.selectedDesign.label);
       }
     }
+    if (formData.designId) {
+      successParams.set("designId", formData.designId);
+    }
     const successUrl = `/cotizar/exito?${successParams.toString()}`;
 
     return (
@@ -307,6 +310,7 @@ export function QuoteWizard() {
                 selectedDesign={formData.selectedDesign}
                 onSelectDesign={(v) => updateField("selectedDesign", v)}
                 onSkipDesign={() => nextStep()}
+                onDesignIdChange={(v) => updateField("designId", v)}
                 brandColors={formData.brandColors}
               />
             )}
@@ -616,6 +620,7 @@ function StepDesign({
   selectedDesign,
   onSelectDesign,
   onSkipDesign,
+  onDesignIdChange,
   brandColors,
 }: {
   hasDesign: string;
@@ -631,6 +636,7 @@ function StepDesign({
   selectedDesign: { id: string; label: string; desktopUrl: string; mobileUrl: string } | null;
   onSelectDesign: (v: { id: string; label: string; desktopUrl: string; mobileUrl: string }) => void;
   onSkipDesign: () => void;
+  onDesignIdChange: (designId: string) => void;
   brandColors: { primary: string; secondary: string; accent: string };
 }) {
   const options = [
@@ -719,6 +725,7 @@ function StepDesign({
             selectedDesign={selectedDesign}
             onSelect={onSelectDesign}
             onSkip={onSkipDesign}
+            onDesignIdChange={onDesignIdChange}
             brandColors={brandColors}
           />
         </motion.div>

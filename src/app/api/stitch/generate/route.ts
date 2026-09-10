@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { persistDesignImage } from "@/services/design-storage";
+import { saveDesign } from "@/services/design-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -204,6 +205,18 @@ export async function POST(request: Request) {
       )) || stitchUrl;
     console.log(`[Stitch API] Total ${Date.now() - t0}ms (screen=${homeScreen.id})`);
 
+    // Guardar metadata del diseño para la ruta pública /diseno/[id]
+    const designId = await saveDesign({
+      stitchScreenId: homeScreen.id,
+      stitchProjectId: project.id,
+      previewUrl: finalUrl,
+      designUrl: stitchUrl,
+      colors: brandColors || undefined,
+      prompt: buildHomePrompt(description, features, service, style, brandColors),
+      service,
+      style,
+    });
+
     const designs = [
       {
         id: homeScreen.id,
@@ -213,7 +226,7 @@ export async function POST(request: Request) {
       },
     ];
 
-    return NextResponse.json({ designs });
+    return NextResponse.json({ designs, designId });
   } catch (error) {
     console.error("[Stitch API] Error:", error);
 
