@@ -226,6 +226,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ designs, designId });
   } catch (error) {
     console.error("[Stitch API] Error:", error);
+    console.error("[Stitch API] Error name:", error instanceof Error ? error.name : "unknown");
+    console.error("[Stitch API] Error stack:", error instanceof Error ? error.stack : "no stack");
 
     const message =
       error instanceof Error ? error.message : "Error al generar el diseño";
