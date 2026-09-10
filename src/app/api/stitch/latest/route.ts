@@ -18,7 +18,10 @@ export async function GET(request: Request) {
       (searchParams.get("knownIds") ?? "").split(",").filter(Boolean)
     );
 
+    console.log(`[Stitch latest] Poll: projectId=${projectId}, knownIds=${[...knownIds].join(",") || "(none)"}`);
+
     if (!/^[A-Za-z0-9-]+$/.test(projectId)) {
+      console.log("[Stitch latest] Invalid projectId format");
       return NextResponse.json(
         { error: "Proyecto inválido." },
         { status: 400 }
@@ -26,6 +29,7 @@ export async function GET(request: Request) {
     }
 
     if (!process.env.STITCH_API_KEY) {
+      console.log("[Stitch latest] Missing STITCH_API_KEY");
       return NextResponse.json(
         { error: "STITCH_API_KEY no configurada." },
         { status: 500 }
@@ -38,6 +42,8 @@ export async function GET(request: Request) {
     const project = stitch.project(projectId);
     const screens = await project.screens();
     const fresh = screens.filter((s) => !knownIds.has(s.id));
+
+    console.log(`[Stitch latest] Total screens: ${screens.length}, new: ${fresh.length}`);
 
     const designs = [];
     for (const screen of fresh) {
@@ -52,7 +58,10 @@ export async function GET(request: Request) {
             await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
           }
         }
-        if (!imageUrl) throw new Error("getImage empty");
+        if (!imageUrl) {
+          console.log(`[Stitch latest] Screen ${screen.id} getImage empty after retries`);
+          throw new Error("getImage empty");
+        }
         // Guardar copia permanente; si falla, usar la URL de Stitch.
         const storedUrl =
           (await persistDesignImage(imageUrl, jobToken, screen.id)) || imageUrl;
@@ -62,11 +71,13 @@ export async function GET(request: Request) {
           desktopUrl: storedUrl,
           mobileUrl: storedUrl,
         });
+        console.log(`[Stitch latest] Screen ${screen.id} ready`);
       } catch (e) {
         console.error("[Stitch API latest] getImage falló:", e);
       }
     }
 
+    console.log(`[Stitch latest] Returning ${designs.length} designs`);
     return NextResponse.json({ designs });
   } catch (error) {
     console.error("[Stitch API latest] Error:", error);

@@ -181,8 +181,9 @@ export async function POST(request: Request) {
     // Evita variants() y edit() para no superar el timeout del serverless
     // (antes eran 3-4 llamadas IA encadenadas = 2-3 min -> "Failed to fetch").
     const t1 = Date.now();
+    console.log(`[Stitch API] generate() starting: projectId=${project.id}, prompt length=${prompt.length}`);
     const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
-    console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms`);
+    console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms, screen=${homeScreen.id}`);
     // Reintentar getImage por si la imagen aún se procesa
     let stitchUrl = null;
     for (let i = 0; i < 3; i++) {

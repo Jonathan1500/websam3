@@ -93,7 +93,7 @@ export function DesignPicker({
       const response = await fetch(url, { ...init, signal: controller.signal });
       const contentType = response.headers.get("content-type") ?? "";
       if (!contentType.includes("application/json")) {
-        const err = new Error(`HTTP ${response.status}`) as Error & { status?: number };
+        const err = new Error(`HTTP ${response.status} from ${url}`) as Error & { status?: number };
         err.status = response.status;
         throw err;
       }
@@ -104,6 +104,15 @@ export function DesignPicker({
         throw err;
       }
       return data;
+    } catch (raw) {
+      // Preserve AbortError as-is (timeout del lado del cliente)
+      if (raw instanceof DOMException && raw.name === "AbortError") throw raw;
+      // Si ya tiene status, relanzar tal cual
+      if (raw instanceof Error && (raw as Error & { status?: number }).status !== undefined) throw raw;
+      // Network error o abort -> envolver con status undefined
+      const err = new Error(raw instanceof Error ? raw.message : String(raw)) as Error & { status?: number };
+      err.status = undefined;
+      throw err;
     } finally {
       clearTimeout(timeoutId);
     }
@@ -148,29 +157,48 @@ export function DesignPicker({
         return;
       }
     } catch (err) {
-      if (err instanceof NonRetryableError || (err as { status?: number })?.status === 400) {
+      const status = (err as { status?: number })?.status;
+      // 400 = datos inválidos, no reintentar
+      if (status === 400) {
         throw new NonRetryableError(
           "La descripción de tu proyecto es muy corta. Cuéntanos un poco más (al menos 10 caracteres) e inténtalo de nuevo."
         );
       }
-      // Cualquier otro fallo (corte, saturación, red): Stitch puede haber
-      // seguido trabajando, así que pasamos a recoger el resultado.
+      // 401/403/404 = problema de configuración, no reintentar
+      if (status === 401 || status === 403 || status === 404) {
+        throw new NonRetryableError(
+          "Error de configuración del servicio de diseño. Contacta al administrador."
+        );
+      }
+      // 429 = rate limit
+      if (status === 429) {
+        throw new NonRetryableError(
+          "Límite de generaciones alcanzado. Espera unos minutos e intenta de nuevo."
+        );
+      }
+      // Cualquier otro caso (timeout, 500, 502, 504, network error):
+      // Stitch puede haber seguido trabajando, pasamos a recoger el resultado.
+      console.log("[DesignPicker] generate failed, falling back to polling:", err);
     }
 
     // 2. Sondear hasta que el diseño esté listo (aunque el paso 1 se cortara).
     setPhase("waiting");
     const deadline = Date.now() + POLL_MAX_WAIT_MS;
+    let pollCount = 0;
     while (Date.now() < deadline) {
       await wait(POLL_INTERVAL_MS);
+      pollCount++;
       try {
         const found = await pollLatest(projectId, knownIds, jobToken);
+        console.log(`[DesignPicker] poll #${pollCount}: ${found.length} designs found`);
         if (found.length > 0) {
           setDesigns(found);
           setIsGenerating(false);
           setPhase("idle");
           return;
         }
-      } catch {
+      } catch (pollErr) {
+        console.log(`[DesignPicker] poll #${pollCount} error:`, pollErr);
         // Fallo puntual del sondeo: seguir intentando hasta el límite.
       }
     }
