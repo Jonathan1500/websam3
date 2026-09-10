@@ -130,23 +130,60 @@ export async function sendDocumentBuffer(
   filename: string,
   caption?: string
 ): Promise<void> {
-  const formData = new FormData();
-  formData.append("chat_id", chatId.toString());
-  formData.append("document", new Blob([buffer], { type: "application/pdf" }), filename);
-  if (caption) formData.append("caption", caption);
-  formData.append("parse_mode", "HTML");
-
   const token = getToken();
-  const res = await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendDocument`, {
+  const url = `${TELEGRAM_API_BASE}/bot${token}/sendDocument`;
+
+  // Build multipart/form-data manually for Node.js compatibility
+  const boundary = `----FormBoundary${crypto.randomUUID()}`;
+  const parts: (Uint8Array | string)[] = [];
+
+  function addField(name: string, value: string) {
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
+    );
+  }
+
+  addField("chat_id", chatId.toString());
+  if (caption) addField("caption", caption);
+  addField("parse_mode", "HTML");
+
+  // File part
+  const pdfBytes = new Uint8Array(buffer);
+  const fileHeader = `--${boundary}\r\nContent-Disposition: form-data; name="document"; filename="${filename}"\r\nContent-Type: application/pdf\r\n\r\n`;
+  const fileFooter = `\r\n--${boundary}--\r\n`;
+
+  const encoder = new TextEncoder();
+  const bodyParts: Uint8Array[] = [];
+  for (const p of parts) {
+    bodyParts.push(typeof p === "string" ? encoder.encode(p) : p);
+  }
+  bodyParts.push(encoder.encode(fileHeader));
+  bodyParts.push(pdfBytes);
+  bodyParts.push(encoder.encode(fileFooter));
+
+  // Concatenate into a single buffer
+  const totalLength = bodyParts.reduce((sum, p) => sum + p.length, 0);
+  const body = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const p of bodyParts) {
+    body.set(p, offset);
+    offset += p.length;
+  }
+
+  console.log(`[Telegram] sendDocumentBuffer: chatId=${chatId}, filename=${filename}, size=${buffer.byteLength} bytes`);
+
+  const res = await fetch(url, {
     method: "POST",
-    body: formData,
+    headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
+    body,
   });
 
   const data: TelegramApiResponse = await res.json();
   if (!data.ok) {
-    console.error(`[Telegram] sendDocument failed:`, data.description);
+    console.error(`[Telegram] sendDocument failed:`, data.description, `(status ${res.status})`);
     throw new Error(`Telegram API error: ${data.description}`);
   }
+  console.log(`[Telegram] sendDocument OK: message_id=${(data as { result?: { message_id?: number } }).result?.message_id}`);
 }
 
 export async function getFileUrl(fileId: string): Promise<string> {
