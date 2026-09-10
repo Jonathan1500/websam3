@@ -56,7 +56,11 @@ export default function QuotesPage() {
       query = query.eq("status", statusFilter);
     }
 
-    const { data } = await query;
+    const { data, error } = await query;
+    if (error) {
+      console.error("[Admin Quotes] Error:", error.message, error.code, error.details);
+    }
+    console.log("[Admin Quotes] Data:", data?.length ?? 0, "quotes found");
     setQuotes(data ?? []);
     setLoading(false);
   }
