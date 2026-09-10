@@ -1,9 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle,
   ArrowRight,
@@ -17,6 +17,8 @@ import {
   Share2,
   Link2,
   ExternalLink,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,21 @@ function QuoteSuccessContent() {
 
   const hasEstimate = priceMin && priceMax;
   const [copied, setCopied] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+    };
+    if (zoomOpen) {
+      document.addEventListener("keydown", handleKey);
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.body.style.overflow = "";
+    };
+  }, [zoomOpen]);
 
   const publicDesignUrl = designId
     ? `${siteConfig.url}/diseno/${designId}`
@@ -146,7 +163,11 @@ function QuoteSuccessContent() {
                   </Badge>
                 </div>
                 <p className="text-sm font-medium mb-3">{designLabel}</p>
-                <div className="rounded-lg overflow-hidden border border-border bg-background">
+                <div className="rounded-lg overflow-hidden border border-border bg-background cursor-pointer group relative" onClick={() => setZoomOpen(true)}>
+                  <div className="absolute top-2 right-2 z-10 bg-background/80 backdrop-blur-sm rounded-lg px-2 py-1 text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                    <ZoomIn className="h-3 w-3" />
+                    Click para ampliar
+                  </div>
                   <img
                     src={designUrl}
                     alt={designLabel}
@@ -305,6 +326,35 @@ function QuoteSuccessContent() {
           </div>
         </div>
       </div>
+
+      {/* Lightbox */}
+      <AnimatePresence>
+        {zoomOpen && designUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+            onClick={() => setZoomOpen(false)}
+          >
+            <button
+              onClick={() => setZoomOpen(false)}
+              className="absolute top-4 right-4 z-50 text-white/80 hover:text-white transition-colors bg-white/10 rounded-full p-2"
+            >
+              <X className="h-6 w-6" />
+            </button>
+            <motion.img
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              src={designUrl}
+              alt="Diseño generado - vista ampliada"
+              className="max-w-full max-h-full object-contain rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }
