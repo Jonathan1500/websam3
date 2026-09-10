@@ -77,11 +77,10 @@ export function DesignPicker({
   const MAX_RUNS = 2;
   const limitReached = runsUsed >= MAX_RUNS;
 
-  // El generate endpoint retorna inmediatamente (fire-and-forget),
-  // timeout corto solo para la conexión inicial.
-  const GENERATE_TIMEOUT_MS = 15_000;
+  // Timeout del cliente: 55s (un poco menos que el server de 60s)
+  const GENERATE_TIMEOUT_MS = 55_000;
   const POLL_INTERVAL_MS = 7_000;
-  const POLL_MAX_WAIT_MS = 5 * 60_000;
+  const POLL_MAX_WAIT_MS = 3 * 60_000; // 3 minutos max de polling
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -120,8 +119,9 @@ export function DesignPicker({
     }
   };
 
-  // Lanza la generación en Stitch. Retorna INMEDIATAMENTE con el projectId
-  // para que el cliente haga polling. Stitch procesa en background.
+  // Lanza la generación en Stitch (bloqueante, hasta ~50s).
+  // Si responde con designs, listo. Si falla con timeout/500/504,
+  // el cliente puede intentar recuperar vía polling.
   const tryGenerateOnce = async (projectId: string, jobToken: string) => {
     const data = await fetchJson(
       "/api/stitch/generate",
@@ -132,23 +132,18 @@ export function DesignPicker({
       },
       GENERATE_TIMEOUT_MS
     );
-    // Si devuelve designs directos (respuesta rápida inusual), usarlos
-    if (data.designs && data.designs.length > 0) {
-      return data.designs as DesignVariant[];
-    }
-    // Si retorna status=generating, Stitch está trabajando en background
-    // El cliente debe hacer polling para recuperar el diseño
-    return [] as DesignVariant[];
+    return (data.designs || []) as DesignVariant[];
   };
 
   // Pregunta si ya hay diseños nuevos listos en el proyecto.
+  // Timeout de 20s para dar tiempo a Stitch a responder.
   const pollLatest = async (projectId: string, knownIds: string[], jobToken: string) => {
     const params = new URLSearchParams({
       projectId,
       knownIds: knownIds.join(","),
       jobToken,
     });
-    const data = await fetchJson(`/api/stitch/latest?${params.toString()}`);
+    const data = await fetchJson(`/api/stitch/latest?${params.toString()}`, undefined, 20_000);
     return (data.designs || []) as DesignVariant[];
   };
 
@@ -189,10 +184,7 @@ export function DesignPicker({
     }
 
     // 2. Sondear hasta que el diseño esté listo.
-    // Stitch necesita ~10-20s para empezar a generar, así que esperamos
-    // un poco antes del primer poll.
     setPhase("waiting");
-    await wait(10_000); // esperar 10s antes del primer poll
     const deadline = Date.now() + POLL_MAX_WAIT_MS;
     let pollCount = 0;
     while (Date.now() < deadline) {
