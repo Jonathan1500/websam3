@@ -274,24 +274,64 @@ export async function generateQuotePDF(quote: QuotePDFData): Promise<jsPDF> {
   if (quote.designUrl) {
     try {
       const res = await fetch(quote.designUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
       const base64 = Buffer.from(buf).toString("base64");
-      const dataUrl = `data:image/png;base64,${base64}`;
+
+      // Detectar el formato REAL por magic bytes: el diseño puede ser PNG,
+      // JPEG o WebP (declarar PNG para un JPEG/WebP rompe addImage).
+      let format: "PNG" | "JPEG" | null = null;
+      if (
+        buf.length > 8 &&
+        buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+      ) {
+        format = "PNG";
+      } else if (
+        buf.length > 3 &&
+        buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+      ) {
+        format = "JPEG";
+      }
+      if (!format) {
+        throw new Error("Formato de imagen no embebible (solo PNG/JPEG)");
+      }
+      const dataUrl = `data:image/${format.toLowerCase()};base64,${base64}`;
+
       // Add new page for design
       doc.addPage();
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
       doc.setTextColor(...COLORS.primary);
       doc.text("DISEÑO DE REFERENCIA", margin, 20);
-      // Insert image, fit width
-      const imgWidth = contentWidth;
-      const imgHeight = 120; // approx
-      doc.addImage(dataUrl, "PNG", margin, 30, imgWidth, imgHeight);
-      y = 30 + imgHeight + 10;
+
+      // Preservar el aspect ratio real (antes se forzaba a 170x120mm y el
+      // diseño de pantalla completa quedaba estirado/aplastado).
+      const props = doc.getImageProperties(dataUrl);
+      const maxImgWidth = contentWidth; // 170mm
+      const maxImgHeight = 205; // deja espacio para el enlace y el footer
+      const scale = Math.min(
+        maxImgWidth / props.width,
+        maxImgHeight / props.height
+      );
+      const imgWidth = props.width * scale;
+      const imgHeight = props.height * scale;
+      const imgX = (pageWidth - imgWidth) / 2; // centrado horizontal
+      const imgY = 30;
+      doc.addImage(dataUrl, format, imgX, imgY, imgWidth, imgHeight);
+
+      y = imgY + imgHeight + 8;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       doc.setTextColor(...COLORS.muted);
-      doc.text(`Enlace: ${quote.designUrl}`, margin, y);
+      const linkLines = doc.splitTextToSize(
+        `Enlace: ${quote.designUrl}`,
+        contentWidth
+      );
+      for (const line of linkLines) {
+        if (y > 262) break; // no pisar el footer
+        doc.text(line, margin, y);
+        y += 5;
+      }
     } catch (e) {
       console.error("Failed to embed design image:", e);
       // Fallback: just add link text
