@@ -4,7 +4,6 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, Eye, Send } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { DataTable, Column } from "@/components/dashboard/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -34,7 +33,6 @@ const statusLabels: Record<string, string> = {
 
 export default function QuotesPage() {
   const router = useRouter();
-  const supabase = createClient();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -47,29 +45,25 @@ export default function QuotesPage() {
 
   async function fetchQuotes() {
     setLoading(true);
-    let query = supabase
-      .from("quotes")
-      .select("*, lead:leads(name)")
-      .order("created_at", { ascending: false });
+    try {
+      const res = await fetch("/api/admin/quotes");
+      const json = await res.json();
+      let data = json.quotes || [];
 
-    if (statusFilter) {
-      query = query.eq("status", statusFilter);
-    }
+      if (statusFilter) {
+        data = data.filter((q: Quote) => q.status === statusFilter);
+      }
 
-    const { data, error } = await query;
-    if (error) {
-      console.error("[Admin Quotes] Error:", error.message, error.code, error.details);
+      setQuotes(data);
+    } catch (err) {
+      console.error("[Admin Quotes] Fetch error:", err);
+      setQuotes([]);
     }
-    console.log("[Admin Quotes] Data:", data?.length ?? 0, "quotes found");
-    setQuotes(data ?? []);
     setLoading(false);
   }
 
   async function markSent(id: string) {
-    await supabase
-      .from("quotes")
-      .update({ status: "sent", updated_at: new Date().toISOString() })
-      .eq("id", id);
+    await fetch(`/api/admin/quotes`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status: "sent" }) });
     fetchQuotes();
   }
 
