@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { persistDesignImage } from "@/services/design-storage";
 import { saveDesign } from "@/services/design-store";
@@ -173,20 +173,69 @@ export async function POST(request: Request) {
     console.log(`[Stitch API] generate() starting: projectId=${project.id}`);
     console.log(`[Stitch API] Prompt: ${prompt.substring(0, 200)}...`);
 
-    // Timeout interno: si Stitch no responde en 55s, devolver error
-    // (Vercel Hobby mata la función a los 60s, dejamos 5s de margen)
-    const homeScreen = await Promise.race([
-      project.generate(prompt, "DESKTOP").then((screen) => {
-        console.log(`[Stitch API] generate() completó en ${Date.now() - t1}ms, screen=${screen.id}`);
-        return screen;
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => {
-          console.log(`[Stitch API] generate() timeout after ${Date.now() - t1}ms`);
-          reject(new Error("TIMEOUT_STITCH"));
-        }, 55_000)
-      ),
-    ]);
+    // Si Stitch responde dentro del timeout, devolvemos el diseño de inmediato.
+    // Si no, NO esperamos: respondemos 504 "en proceso" y completamos el trabajo
+    // en background con after() — el cliente recupera el diseño sondeando
+    // /api/stitch/latest (patrón fire-and-collect).
+    const generatePromise = project.generate(prompt, "DESKTOP");
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => {
+        console.log(`[Stitch API] generate() timeout after ${Date.now() - t1}ms`);
+        reject(new Error("TIMEOUT_STITCH"));
+      }, 55_000)
+    );
+
+    let homeScreen: { id: string; getImage: () => Promise<string | null> };
+    try {
+      homeScreen = await Promise.race([generatePromise, timeoutPromise]);
+    } catch (err) {
+      if (err instanceof Error && err.message === "TIMEOUT_STITCH") {
+        // Background: cuando generate() termine, guardar imagen + metadata.
+        // after() extiende la vida de la función serverless vía waitUntil.
+        after(async () => {
+          try {
+            const screen = await generatePromise;
+            console.log(`[Stitch API] background: generate() completó, screen=${screen.id}`);
+            let imageUrl: string | null = null;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              try {
+                imageUrl = await screen.getImage();
+                if (imageUrl) break;
+              } catch {
+                await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+              }
+            }
+            if (!imageUrl) {
+              console.error("[Stitch API] background: getImage vacío tras reintentos");
+              return;
+            }
+            const finalUrl =
+              (await persistDesignImage(imageUrl, jobToken || project.id, screen.id)) ||
+              imageUrl;
+            await saveDesign({
+              stitchScreenId: screen.id,
+              stitchProjectId: project.id,
+              previewUrl: finalUrl,
+              designUrl: imageUrl,
+              colors: brandColors || undefined,
+              prompt,
+              service,
+              style,
+            });
+            console.log(`[Stitch API] background: diseño persistido (screen=${screen.id})`);
+          } catch (bgErr) {
+            console.error("[Stitch API] background completion falló:", bgErr);
+          }
+        });
+
+        console.log("[Stitch API] Returning 504 - Stitch timeout, client should poll");
+        return NextResponse.json(
+          { error: "La generación está tardando más de lo esperado. Espera un momento y el diseño aparecerá." },
+          { status: 504 }
+        );
+      }
+      throw err;
+    }
 
     console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms, screen=${homeScreen.id}`);
 

@@ -82,7 +82,8 @@ export function DesignPicker({
   // Timeout del cliente: 55s (un poco menos que el server de 60s)
   const GENERATE_TIMEOUT_MS = 55_000;
   const POLL_INTERVAL_MS = 7_000;
-  const POLL_MAX_WAIT_MS = 3 * 60_000; // 3 minutos max de polling
+  const POLL_MAX_WAIT_MS = 5 * 60_000; // 5 minutos max de polling (Stitch puede tardar)
+  const POLL_FETCH_TIMEOUT_MS = 30_000; // cada sondeo puede tardar hasta 30s (reintentos de getImage)
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -138,14 +139,14 @@ export function DesignPicker({
   };
 
   // Pregunta si ya hay diseños nuevos listos en el proyecto.
-  // Timeout de 20s para dar tiempo a Stitch a responder.
+  // Timeout de 30s: el server reintenta getImage con backoff (~15s), dejamos margen.
   const pollLatest = async (projectId: string, knownIds: string[], jobToken: string) => {
     const params = new URLSearchParams({
       projectId,
       knownIds: knownIds.join(","),
       jobToken,
     });
-    const data = await fetchJson(`/api/stitch/latest?${params.toString()}`, undefined, 20_000);
+    const data = await fetchJson(`/api/stitch/latest?${params.toString()}`, undefined, POLL_FETCH_TIMEOUT_MS);
     return { designs: (data.designs || []) as DesignVariant[], designId: data.designId as string | undefined };
   };
 

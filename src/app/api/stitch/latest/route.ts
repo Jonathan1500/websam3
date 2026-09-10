@@ -47,12 +47,14 @@ export async function GET(request: Request) {
     }
 
     const designs = [];
+    const pendingScreens: string[] = [];
     let lastDesignId: string | null = null;
     for (const screen of fresh) {
       try {
-        // Reintentar getImage hasta 3 veces por si la imagen aún se está procesando
+        // Reintentar getImage hasta 5 veces por si la imagen aún se está
+        // procesando (backoff 1s, 2s, 3s, 4s, 5s ≈ 15s extra por sondeo).
         let imageUrl: string | null = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 5; attempt++) {
           try {
             imageUrl = await screen.getImage();
             if (imageUrl) break;
@@ -62,7 +64,8 @@ export async function GET(request: Request) {
         }
         if (!imageUrl) {
           console.log(`[Stitch latest] Screen ${screen.id} getImage empty after retries`);
-          throw new Error("getImage empty");
+          pendingScreens.push(screen.id);
+          continue;
         }
         // Guardar copia permanente; si falla, usar la URL de Stitch.
         const storedUrl =
@@ -86,14 +89,17 @@ export async function GET(request: Request) {
         console.log(`[Stitch latest] Screen ${screen.id} ready`);
       } catch (e) {
         console.error("[Stitch API latest] getImage falló:", e);
+        pendingScreens.push(screen.id);
       }
     }
 
-    console.log(`[Stitch latest] Returning ${designs.length} designs`);
-    return NextResponse.json({ designs, designId: lastDesignId });
+    console.log(`[Stitch latest] Returning ${designs.length} designs, pending=${pendingScreens.length}`);
+    // pending: screens detectadas pero con imagen aún no disponible —
+    // el cliente sigue sondeando en lugar de rendir prematuramente.
+    return NextResponse.json({ designs, designId: lastDesignId, pending: pendingScreens });
   } catch (error) {
     console.error("[Stitch API latest] Error:", error);
-    return NextResponse.json({ designs: [] }, { status: 200 });
+    return NextResponse.json({ designs: [], pending: [] }, { status: 200 });
   }
   // NO cerrar stitch client — AbortError al hacer close() en poll
 }
