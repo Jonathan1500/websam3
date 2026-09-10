@@ -8,17 +8,49 @@ export async function GET() {
   try {
     const supabase = await createServiceClient();
 
-    const { data: quotes, error } = await supabase
+    const { data: quotes, error: qError } = await supabase
       .from("quotes")
-      .select("*, lead:leads(name)")
+      .select("*")
       .order("created_at", { ascending: false });
 
-    if (error) {
-      console.error("[Admin API] Quotes error:", error.message);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (qError) {
+      console.error("[Admin API] Quotes error:", qError.message);
+      return NextResponse.json({ error: qError.message }, { status: 500 });
     }
 
-    return NextResponse.json({ quotes: quotes ?? [] });
+    // Fetch lead names from clients
+    const leadIds = [...new Set((quotes ?? []).map((q: { lead_id: string }) => q.lead_id).filter(Boolean))];
+    let leadMap: Record<string, string> = {};
+
+    if (leadIds.length > 0) {
+      const { data: leads } = await supabase
+        .from("leads")
+        .select("id, client_id")
+        .in("id", leadIds);
+
+      const clientIds = [...new Set((leads ?? []).map((l: { client_id: string }) => l.client_id).filter(Boolean))];
+
+      if (clientIds.length > 0) {
+        const { data: clients } = await supabase
+          .from("clients")
+          .select("id, name")
+          .in("id", clientIds);
+
+        const clientMap: Record<string, string> = {};
+        (clients ?? []).forEach((c: { id: string; name: string }) => { clientMap[c.id] = c.name; });
+
+        (leads ?? []).forEach((l: { id: string; client_id: string }) => {
+          leadMap[l.id] = clientMap[l.client_id] ?? "Sin nombre";
+        });
+      }
+    }
+
+    const enriched = (quotes ?? []).map((q: Record<string, unknown>) => ({
+      ...q,
+      lead: { name: leadMap[q.lead_id as string] ?? "Sin nombre" },
+    }));
+
+    return NextResponse.json({ quotes: enriched });
   } catch (err) {
     console.error("[Admin API] Error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
