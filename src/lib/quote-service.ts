@@ -233,9 +233,7 @@ export async function createQuote(
       discount: 0,
       tax: 0,
       total: avgTotal,
-      estimated_hours_min: hoursEstimate.min,
-      estimated_hours_max: hoursEstimate.max,
-      notes: `Presupuesto solicitado: ${data.budget} | Plazo: ${data.deadline}`,
+      notes: `Presupuesto solicitado: ${data.budget} | Plazo: ${data.deadline} | Horas estimadas: ${hoursEstimate.min}-${hoursEstimate.max}`,
       valid_until: new Date(
         Date.now() + 30 * 24 * 60 * 60 * 1000
       ).toISOString(),
