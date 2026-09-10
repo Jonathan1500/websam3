@@ -286,6 +286,13 @@ export function QuoteWizard() {
               />
             )}
             {currentStep === 3 && (
+              <StepBrandColors
+                brandColors={formData.brandColors}
+                onChange={(v) => updateField("brandColors", v)}
+                error={errors.brandColors}
+              />
+            )}
+            {currentStep === 4 && (
               <StepDesign
                 hasDesign={formData.hasDesign}
                 details={formData.designDetails}
@@ -300,9 +307,10 @@ export function QuoteWizard() {
                 selectedDesign={formData.selectedDesign}
                 onSelectDesign={(v) => updateField("selectedDesign", v)}
                 onSkipDesign={() => nextStep()}
+                brandColors={formData.brandColors}
               />
             )}
-            {currentStep === 4 && (
+            {currentStep === 5 && (
               <StepHosting
                 option={formData.hostingOption}
                 details={formData.hostingDetails}
@@ -311,20 +319,20 @@ export function QuoteWizard() {
                 error={errors.hostingOption}
               />
             )}
-            {currentStep === 5 && (
+            {currentStep === 6 && (
               <StepDeadline
                 selected={formData.deadline}
                 onSelect={(v) => updateField("deadline", v)}
                 error={errors.deadline}
               />
             )}
-            {currentStep === 6 && (
+            {currentStep === 7 && (
               <StepBudget
                 selected={formData.budget}
                 onSelect={(v) => updateField("budget", v)}
               />
             )}
-            {currentStep === 7 && (
+            {currentStep === 8 && (
               <StepContact
                 name={formData.name}
                 company={formData.company}
@@ -339,7 +347,7 @@ export function QuoteWizard() {
                 errors={errors}
               />
             )}
-            {currentStep === 8 && (
+            {currentStep === 9 && (
               <StepFiles
                 files={formData.files}
                 onDrop={onDrop}
@@ -350,7 +358,7 @@ export function QuoteWizard() {
                 fileRejections={fileRejections}
               />
             )}
-            {currentStep === 9 && (
+            {currentStep === 10 && (
               <StepService
                 selected={formData.service}
                 onSelect={(v) => updateField("service", v)}
@@ -531,7 +539,69 @@ function StepFeatures({
   );
 }
 
-/* ─── Step 3: Design ─── */
+/* ─── Step 3: Brand Colors ─── */
+function StepBrandColors({
+  brandColors,
+  onChange,
+  error,
+}: {
+  brandColors: { primary: string; secondary: string; accent: string };
+  onChange: (v: { primary: string; secondary: string; accent: string }) => void;
+  error?: string;
+}) {
+  const colorFields = [
+    { key: "primary" as const, label: "Color primario", desc: "Color principal de tu marca (botones, títulos, acentos principales)" },
+    { key: "secondary" as const, label: "Color secundario", desc: "Color complementario (fondos, secciones alternas)" },
+    { key: "accent" as const, label: "Color de acento", desc: "Color para destacar elementos clave (CTAs, notificaciones)" },
+  ];
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold mb-2">Colores de marca</h2>
+      <p className="text-muted-foreground mb-6">
+        Selecciona los colores de tu marca. Estos serán la referencia para el
+        diseño generado por IA y incluidos en tu cotización.
+      </p>
+      <div className="space-y-5">
+        {colorFields.map(({ key, label, desc }) => (
+          <div key={key} className="flex items-center gap-4 p-4 rounded-xl border border-border bg-secondary/20">
+            <div className="relative">
+              <input
+                type="color"
+                value={brandColors[key]}
+                onChange={(e) => onChange({ ...brandColors, [key]: e.target.value })}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+              <div
+                className="w-12 h-12 rounded-lg border-2 border-border shadow-sm cursor-pointer transition-transform hover:scale-105"
+                style={{ backgroundColor: brandColors[key] }}
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{label}</p>
+              <p className="text-xs text-muted-foreground">{desc}</p>
+              <p className="text-xs font-mono text-muted-foreground mt-1">
+                {brandColors[key].toUpperCase()}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+      {error && (
+        <p className="mt-3 text-sm text-destructive flex items-center gap-1">
+          <AlertCircle className="h-3.5 w-3.5" />
+          {error}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground mt-4 italic">
+        Si no tienes colores definidos, usa los que te parezcan mejor. Podrás
+        ajustarlos después.
+      </p>
+    </div>
+  );
+}
+
+/* ─── Step 4: Design ─── */
 function StepDesign({
   hasDesign,
   details,
@@ -546,6 +616,7 @@ function StepDesign({
   selectedDesign,
   onSelectDesign,
   onSkipDesign,
+  brandColors,
 }: {
   hasDesign: string;
   details: string;
@@ -560,6 +631,7 @@ function StepDesign({
   selectedDesign: { id: string; label: string; desktopUrl: string; mobileUrl: string } | null;
   onSelectDesign: (v: { id: string; label: string; desktopUrl: string; mobileUrl: string }) => void;
   onSkipDesign: () => void;
+  brandColors: { primary: string; secondary: string; accent: string };
 }) {
   const options = [
     { value: "yes" as const, label: "Sí, tengo diseño" },
@@ -647,6 +719,7 @@ function StepDesign({
             selectedDesign={selectedDesign}
             onSelect={onSelectDesign}
             onSkip={onSkipDesign}
+            brandColors={brandColors}
           />
         </motion.div>
       )}

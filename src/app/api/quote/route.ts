@@ -63,6 +63,9 @@ export async function POST(request: NextRequest) {
             `🛠 Servicio: ${data.service}\n` +
             `💰 Presupuesto: ${data.budget || "No especificado"}\n` +
             `⏰ Plazo: ${data.deadline}\n` +
+            (data.brandColors
+              ? `🎨 Colores: ${data.brandColors.primary} | ${data.brandColors.secondary} | ${data.brandColors.accent}\n`
+              : "") +
             `📝 Descripción: ${data.description.slice(0, 200)}${data.description.length > 200 ? "…" : ""}`;
           await sendMessage(Number(adminChatId), msg, { parse_mode: "HTML" });
         } catch (tgErr) {

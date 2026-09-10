@@ -24,6 +24,14 @@ const designSchema = z.object({
   designDetails: z.string().optional(),
 });
 
+const brandColorsSchema = z.object({
+  brandColors: z.object({
+    primary: z.string().min(1, "Selecciona el color primario"),
+    secondary: z.string().min(1, "Selecciona el color secundario"),
+    accent: z.string().min(1, "Selecciona el color de acento"),
+  }),
+});
+
 const hostingSchema = z.object({
   hostingOption: z.enum(["both", "domain", "hosting", "none"], {
     error: "Selecciona una opción",
@@ -74,6 +82,11 @@ export type QuoteFormData = {
   designDetails: string;
   designStyle: string;
   selectedDesign: DesignVariant | null;
+  brandColors: {
+    primary: string;
+    secondary: string;
+    accent: string;
+  };
   hostingOption: "both" | "domain" | "hosting" | "none" | "";
   hostingDetails: string;
   deadline: string;
@@ -94,6 +107,11 @@ const initialFormData: QuoteFormData = {
   designDetails: "",
   designStyle: "",
   selectedDesign: null,
+  brandColors: {
+    primary: "#6D28D9",
+    secondary: "#0EA5E9",
+    accent: "#F59E0B",
+  },
   hostingOption: "",
   hostingDetails: "",
   deadline: "",
@@ -109,6 +127,7 @@ const initialFormData: QuoteFormData = {
 const schemas = [
   descriptionSchema,
   featuresSchema,
+  brandColorsSchema,
   designSchema,
   hostingSchema,
   deadlineSchema,
@@ -118,7 +137,7 @@ const schemas = [
   serviceSchema,
 ];
 
-export const TOTAL_STEPS = 9;
+export const TOTAL_STEPS = 10;
 
 export interface QuoteEstimate {
   hours_min: number;
@@ -208,6 +227,11 @@ export function useQuoteForm() {
         hasDesign: formData.hasDesign,
         designDetails: formData.designDetails || null,
         designStyle: formData.designStyle || null,
+        brandColors: {
+          primary: formData.brandColors.primary,
+          secondary: formData.brandColors.secondary,
+          accent: formData.brandColors.accent,
+        },
         selectedDesign: formData.selectedDesign
           ? {
               id: formData.selectedDesign.id,

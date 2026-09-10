@@ -30,6 +30,7 @@ interface DesignPickerProps {
   selectedDesign: DesignVariant | null;
   onSelect: (design: DesignVariant) => void;
   onSkip: () => void;
+  brandColors: { primary: string; secondary: string; accent: string };
 }
 
 export const STYLE_PRESETS = [
@@ -59,6 +60,7 @@ export function DesignPicker({
   selectedDesign,
   onSelect,
   onSkip,
+  brandColors,
 }: DesignPickerProps) {
   const [designs, setDesigns] = useState<DesignVariant[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -116,7 +118,7 @@ export function DesignPicker({
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, features, service, projectId, jobToken, style: designStyle || undefined }),
+        body: JSON.stringify({ description, features, service, projectId, jobToken, style: designStyle || undefined, brandColors }),
       },
       GENERATE_TIMEOUT_MS
     );

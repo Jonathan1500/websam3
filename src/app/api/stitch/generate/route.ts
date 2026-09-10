@@ -25,6 +25,14 @@ const GenerateDesignSchema = z.object({
   // Estilo base elegido por el usuario (ver STYLE_PRESETS en design-picker).
   style: z.string().max(30).optional(),
   clientName: z.string().optional(),
+  // Colores de marca del cliente (3 colores hex).
+  brandColors: z
+    .object({
+      primary: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      secondary: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      accent: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    })
+    .optional(),
 });
 
 const STYLE_PROMPTS: Record<string, string> = {
@@ -40,7 +48,8 @@ function buildHomePrompt(
   description: string,
   features?: string,
   service?: string,
-  style?: string
+  style?: string,
+  brandColors?: { primary: string; secondary: string; accent: string }
 ): string {
   const parts: string[] = [];
 
@@ -82,6 +91,16 @@ function buildHomePrompt(
     parts.push(`\n\n${STYLE_PROMPTS[style]}`);
   }
 
+  if (brandColors) {
+    parts.push(
+      `\n\nBrand color palette (MUST use these exact colors prominently):` +
+        `\n- Primary: ${brandColors.primary} (use for main headings, buttons, key accents)` +
+        `\n- Secondary: ${brandColors.secondary} (use for backgrounds, secondary sections)` +
+        `\n- Accent: ${brandColors.accent} (use for CTAs, highlights, notifications)` +
+        `\nApply these colors throughout the design. The primary color should be the most dominant.`
+    );
+  }
+
   return parts.join("");
 }
 
@@ -121,7 +140,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { description, features, service, projectId, jobToken, style } =
+    const { description, features, service, projectId, jobToken, style, brandColors } =
       validationResult.data;
 
     const apiKey = process.env.STITCH_API_KEY;
@@ -155,7 +174,7 @@ export async function POST(request: Request) {
     // Guardar referencia para cerrar la conexion en finally
     stitchClient = stitch as unknown as { close: () => Promise<void> };
 
-    const prompt = buildHomePrompt(description, features, service, style);
+    const prompt = buildHomePrompt(description, features, service, style, brandColors);
 
     // UNA sola llamada: genera solo la home en desktop con el modelo FLASH
     // (mucho más rápido que PRO y suficiente para un mockup).

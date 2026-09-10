@@ -16,6 +16,14 @@ export const quoteRequestSchema = z.object({
     "Design details too long"
   ),
   designStyle: z.string().max(30).nullable().optional(),
+  brandColors: z
+    .object({
+      primary: z.string().max(10),
+      secondary: z.string().max(10),
+      accent: z.string().max(10),
+    })
+    .nullable()
+    .optional(),
   selectedDesign: z
     .object({
       id: z.string().max(100),
@@ -163,6 +171,9 @@ export async function createQuote(
           ? `Diseño parcial: ${data.designDetails}`
           : "Diseño parcial",
     data.designStyle ? `Estilo base elegido: ${data.designStyle}` : null,
+    data.brandColors
+      ? `Colores de marca: Primario ${data.brandColors.primary} | Secundario ${data.brandColors.secondary} | Acento ${data.brandColors.accent}`
+      : null,
     data.selectedDesign
       ? `Diseño IA de referencia (${data.selectedDesign.label}): ${data.selectedDesign.desktopUrl}`
       : null,
