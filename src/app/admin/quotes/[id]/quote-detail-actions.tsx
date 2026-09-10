@@ -14,6 +14,15 @@ import { ChevronDown } from "lucide-react";
 
 const statuses = ["draft", "sent", "viewed", "accepted", "rejected", "expired"] as const;
 
+const statusLabels: Record<string, string> = {
+  draft: "Borrador",
+  sent: "Enviada",
+  viewed: "Vista",
+  accepted: "Aceptada",
+  rejected: "Rechazada",
+  expired: "Expirada",
+};
+
 export function QuoteDetailActions({
   quoteId,
   currentStatus,
@@ -39,7 +48,7 @@ export function QuoteDetailActions({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={updating}>
-          Change Status
+          Cambiar estado
           <ChevronDown className="h-4 w-4 ml-1" />
         </Button>
       </DropdownMenuTrigger>
@@ -50,7 +59,7 @@ export function QuoteDetailActions({
             onClick={() => updateStatus(status)}
             className={status === currentStatus ? "bg-muted" : ""}
           >
-            <span className="capitalize">{status}</span>
+            {statusLabels[status] ?? status}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

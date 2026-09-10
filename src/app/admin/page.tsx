@@ -84,12 +84,18 @@ export default function AdminDashboardPage() {
     development: "success", completed: "success",
   };
 
+  const statusLabels: Record<string, string> = {
+    new: "Nuevo", analyzing: "Analizando", quote_ready: "Cotización lista",
+    contacted: "Contactado", negotiation: "Negociación", approved: "Aprobado",
+    rejected: "Rechazado", development: "En desarrollo", completed: "Completado",
+  };
+
   if (!stats) {
     return <div className="p-8 text-muted-foreground animate-pulse">Cargando panel...</div>;
   }
 
   const statCards = [
-    { icon: Users, value: stats.totalLeads, label: "Total Leads" },
+    { icon: Users, value: stats.totalLeads, label: "Total de Leads" },
     { icon: UserPlus, value: stats.newLeads, label: "Leads Nuevos" },
     { icon: FileText, value: stats.pendingQuotes, label: "Cotizaciones Pendientes" },
     { icon: FolderKanban, value: stats.activeProjects, label: "Proyectos Activos" },
@@ -120,10 +126,10 @@ export default function AdminDashboardPage() {
                   <a key={lead.id} href={`/admin/leads/${lead.id}`} className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50">
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{lead.name}</p>
-                      <p className="text-xs text-muted-foreground">{lead.service} · {lead.source}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{lead.service} · {lead.source}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <Badge variant={statusColors[lead.status] ?? "secondary"}>{lead.status.replace(/_/g, " ")}</Badge>
+                      <Badge variant={statusColors[lead.status] ?? "secondary"}>{statusLabels[lead.status] ?? lead.status}</Badge>
                       <span className="text-xs text-muted-foreground hidden sm:block">{formatDate(lead.created_at)}</span>
                     </div>
                   </a>
@@ -144,7 +150,7 @@ export default function AdminDashboardPage() {
                   <a key={conv.id} href={`/admin/conversations/${conv.id}`} className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50">
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{conv.lead?.name ?? "Desconocido"}</p>
-                      <p className="text-xs text-muted-foreground">{conv.channel} · {conv.status}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{conv.channel} · {conv.status === "active" ? "activa" : "cerrada"}</p>
                     </div>
                     <span className="text-xs text-muted-foreground shrink-0">{formatDate(conv.updated_at)}</span>
                   </a>

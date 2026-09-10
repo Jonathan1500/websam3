@@ -47,7 +47,7 @@ export default async function ConversationDetailPage({
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Conversations
+          Volver a Conversaciones
         </Link>
       </div>
 
@@ -59,11 +59,11 @@ export default async function ConversationDetailPage({
             ) : (
               <MessageSquare className="h-6 w-6 text-muted-foreground" />
             )}
-            Conversation with {lead?.name ?? "Unknown"}
+            Conversación con {lead?.name ?? "Desconocido"}
           </h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant={conversation.status === "active" ? "success" : "secondary"}>
-              {conversation.status}
+              {conversation.status === "active" ? "Activa" : "Cerrada"}
             </Badge>
             <span className="text-sm text-muted-foreground capitalize">
               {conversation.channel} · {formatDate(conversation.created_at)}
@@ -87,6 +87,7 @@ export default async function ConversationDetailPage({
                         msg.role === "user" ? "justify-start" : "justify-end"
                       )}
                     >
+                      {/* burbuja */}
                       <div
                         className={cn(
                           "max-w-[80%] rounded-2xl px-4 py-3",
@@ -95,8 +96,8 @@ export default async function ConversationDetailPage({
                             : "bg-primary text-primary-foreground"
                         )}
                       >
-                        <p className="text-xs font-medium mb-1 opacity-70 capitalize">
-                          {msg.role}
+                        <p className="text-xs font-medium mb-1 opacity-70">
+                          {msg.role === "user" ? "Cliente" : msg.role === "assistant" ? "Asistente" : "Sistema"}
                         </p>
                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                         <p className="text-[10px] mt-1 opacity-50">
@@ -108,7 +109,7 @@ export default async function ConversationDetailPage({
                 ) : (
                   <div className="text-center py-12">
                     <MessageSquare className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-                    <p className="text-sm text-muted-foreground">No messages yet</p>
+                    <p className="text-sm text-muted-foreground">Sin mensajes aún</p>
                   </div>
                 )}
               </div>
@@ -120,29 +121,29 @@ export default async function ConversationDetailPage({
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Info</CardTitle>
+              <CardTitle className="text-lg">Información</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="text-xs text-muted-foreground">Channel</p>
+                <p className="text-xs text-muted-foreground">Canal</p>
                 <p className="text-sm font-medium capitalize">{conversation.channel}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Status</p>
+                <p className="text-xs text-muted-foreground">Estado</p>
                 <Badge variant={conversation.status === "active" ? "success" : "secondary"}>
-                  {conversation.status}
+                  {conversation.status === "active" ? "Activa" : "Cerrada"}
                 </Badge>
               </div>
               {conversation.telegram_chat_id && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Telegram Chat ID</p>
+                  <p className="text-xs text-muted-foreground">Chat ID de Telegram</p>
                   <p className="text-sm font-medium font-mono">
                     {conversation.telegram_chat_id}
                   </p>
                 </div>
               )}
               <div>
-                <p className="text-xs text-muted-foreground">Messages</p>
+                <p className="text-xs text-muted-foreground">Mensajes</p>
                 <p className="text-sm font-medium">{messages?.length ?? 0}</p>
               </div>
             </CardContent>
@@ -151,7 +152,7 @@ export default async function ConversationDetailPage({
           {lead && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Lead</CardTitle>
+                <CardTitle className="text-lg">Cliente</CardTitle>
               </CardHeader>
               <CardContent>
                 {conversation.lead_id && (

@@ -6,16 +6,17 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(amount: number, currency = "GTQ"): string {
-  return new Intl.NumberFormat("es-GT", {
-    style: "currency",
-    currency,
+  // Prefijo "Q" explícito (quetzal) para independizarnos del soporte
+  // de ICU del entorno: siempre "Q1,500" como se usa en Guatemala.
+  const formatted = new Intl.NumberFormat("es-GT", {
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
+  return `Q${formatted}`;
 }
 
 export function formatDate(date: Date | string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("es-GT", {
     year: "numeric",
     month: "short",
     day: "numeric",

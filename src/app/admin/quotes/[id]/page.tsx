@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
-import { ArrowLeft, FileText, User, Mail, Phone, MessageSquare, Palette, Wrench, Clock, DollarSign, Globe, Image } from "lucide-react";
+import { ArrowLeft, FileText, User, Mail, Phone, MessageSquare, Palette, Wrench, Clock, DollarSign, Globe, Image, Download } from "lucide-react";
 import { createServiceClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,7 +114,18 @@ export default async function QuoteDetailPage({
             </span>
           </div>
         </div>
-        <QuoteDetailActions quoteId={quote.id} currentStatus={quote.status} />
+        <div className="flex items-center gap-2">
+          <a
+            href={`/api/quote/pdf?id=${quote.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted"
+          >
+            <Download className="h-4 w-4" />
+            Descargar PDF
+          </a>
+          <QuoteDetailActions quoteId={quote.id} currentStatus={quote.status} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -21,6 +21,18 @@ const statusColors: Record<string, "default" | "secondary" | "success" | "destru
   completed: "success",
 };
 
+const statusLabels: Record<string, string> = {
+  new: "Nuevo",
+  analyzing: "Analizando",
+  quote_ready: "Cotización lista",
+  contacted: "Contactado",
+  negotiation: "Negociación",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  development: "En desarrollo",
+  completed: "Completado",
+};
+
 export default async function ProjectDetailPage({
   params,
 }: {
@@ -52,7 +64,7 @@ export default async function ProjectDetailPage({
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Projects
+          Volver a Proyectos
         </Link>
       </div>
 
@@ -64,7 +76,7 @@ export default async function ProjectDetailPage({
           </h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant={statusColors[project.status] ?? "secondary"}>
-              {project.status.replace(/_/g, " ")}
+              {statusLabels[project.status] ?? project.status}
             </Badge>
             <span className="text-sm text-muted-foreground">
               {project.technology}
@@ -78,7 +90,7 @@ export default async function ProjectDetailPage({
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Description</CardTitle>
+              <CardTitle className="text-lg">Descripción</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm whitespace-pre-wrap">{project.description}</p>
@@ -89,7 +101,7 @@ export default async function ProjectDetailPage({
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Details</CardTitle>
+              <CardTitle className="text-lg">Detalles</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
@@ -97,7 +109,7 @@ export default async function ProjectDetailPage({
                   <Cpu className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Technology</p>
+                  <p className="text-xs text-muted-foreground">Tecnología</p>
                   <p className="text-sm font-medium">{project.technology}</p>
                 </div>
               </div>
@@ -106,7 +118,7 @@ export default async function ProjectDetailPage({
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Estimated Hours</p>
+                  <p className="text-xs text-muted-foreground">Horas Estimadas</p>
                   <p className="text-sm font-medium">{project.estimated_hours}h</p>
                 </div>
               </div>
@@ -116,7 +128,7 @@ export default async function ProjectDetailPage({
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Start Date</p>
+                    <p className="text-xs text-muted-foreground">Fecha de Inicio</p>
                     <p className="text-sm font-medium">{formatDate(project.start_date)}</p>
                   </div>
                 </div>
@@ -127,7 +139,7 @@ export default async function ProjectDetailPage({
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">End Date</p>
+                    <p className="text-xs text-muted-foreground">Fecha de Fin</p>
                     <p className="text-sm font-medium">{formatDate(project.end_date)}</p>
                   </div>
                 </div>
@@ -138,7 +150,7 @@ export default async function ProjectDetailPage({
           {lead && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Lead</CardTitle>
+                <CardTitle className="text-lg">Cliente</CardTitle>
               </CardHeader>
               <CardContent>
                 <Link

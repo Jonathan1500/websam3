@@ -74,8 +74,8 @@ export default function ConversationsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Conversations</h1>
-          <p className="text-muted-foreground">Loading conversations...</p>
+          <h1 className="text-2xl font-bold tracking-tight">Conversaciones</h1>
+          <p className="text-muted-foreground">Cargando conversaciones...</p>
         </div>
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -100,9 +100,9 @@ export default function ConversationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Conversations</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Conversaciones</h1>
         <p className="text-muted-foreground">
-          View all chat conversations across channels.
+          Ve todas las conversaciones de chat por canal.
         </p>
       </div>
 
@@ -110,7 +110,7 @@ export default function ConversationsPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by lead name..."
+            placeholder="Buscar por nombre de cliente..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -122,7 +122,7 @@ export default function ConversationsPage() {
             size="sm"
             onClick={() => setChannelFilter("")}
           >
-            All
+            Todas
           </Button>
           <Button
             variant={channelFilter === "web" ? "default" : "outline"}
@@ -149,7 +149,7 @@ export default function ConversationsPage() {
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-12 text-center">
             <MessageSquare className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-sm text-muted-foreground">No conversations found</p>
+            <p className="text-sm text-muted-foreground">No se encontraron conversaciones</p>
           </div>
         ) : (
           filtered.map((conv) => (
@@ -168,13 +168,13 @@ export default function ConversationsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-medium truncate">
-                    {(conv.lead as { name?: string } | null)?.name ?? "Unknown"}
+                    {(conv.lead as { name?: string } | null)?.name ?? "Desconocido"}
                   </p>
                   <Badge
                     variant={conv.status === "active" ? "success" : "secondary"}
                     className="shrink-0"
                   >
-                    {conv.status}
+                    {conv.status === "active" ? "Activa" : "Cerrada"}
                   </Badge>
                 </div>
                 {conv.lastMessage && (

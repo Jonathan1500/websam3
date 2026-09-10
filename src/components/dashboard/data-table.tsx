@@ -34,7 +34,7 @@ export function DataTable<T extends Record<string, unknown>>({
   data,
   loading,
   pageSize = 10,
-  emptyMessage = "No data found",
+  emptyMessage = "No se encontraron datos",
   onRowClick,
 }: DataTableProps<T>) {
   const [page, setPage] = useState(1);
@@ -152,8 +152,8 @@ export function DataTable<T extends Record<string, unknown>>({
       {totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-border px-4 py-3">
           <p className="text-xs text-muted-foreground">
-            Showing {(page - 1) * pageSize + 1}–
-            {Math.min(page * pageSize, sorted.length)} of {sorted.length}
+            Mostrando {(page - 1) * pageSize + 1}–
+            {Math.min(page * pageSize, sorted.length)} de {sorted.length}
           </p>
           <div className="flex items-center gap-1">
             <Button

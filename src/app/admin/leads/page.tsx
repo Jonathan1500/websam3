@@ -36,6 +36,18 @@ const statusColors: Record<string, "default" | "secondary" | "success" | "destru
   completed: "success",
 };
 
+const statusLabels: Record<string, string> = {
+  new: "Nuevo",
+  analyzing: "Analizando",
+  quote_ready: "Cotización lista",
+  contacted: "Contactado",
+  negotiation: "Negociación",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  development: "En desarrollo",
+  completed: "Completado",
+};
+
 export default function LeadsPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -75,7 +87,7 @@ export default function LeadsPage() {
   const columns: Column<Record<string, unknown>>[] = [
     {
       key: "name",
-      header: "Name",
+      header: "Nombre",
       sortable: true,
       render: (item) => (
         <div>
@@ -86,7 +98,7 @@ export default function LeadsPage() {
     },
     {
       key: "service",
-      header: "Service",
+      header: "Servicio",
       sortable: true,
       render: (item) => (
         <span className="capitalize">{(item.service as string).replace(/_/g, " ")}</span>
@@ -94,17 +106,17 @@ export default function LeadsPage() {
     },
     {
       key: "status",
-      header: "Status",
+      header: "Estado",
       sortable: true,
       render: (item) => (
         <Badge variant={statusColors[item.status as string] ?? "secondary"}>
-          {(item.status as string).replace(/_/g, " ")}
+          {statusLabels[item.status as string] ?? (item.status as string).replace(/_/g, " ")}
         </Badge>
       ),
     },
     {
       key: "source",
-      header: "Source",
+      header: "Origen",
       sortable: true,
       render: (item) => (
         <span className="capitalize">{item.source as string}</span>
@@ -112,7 +124,7 @@ export default function LeadsPage() {
     },
     {
       key: "created_at",
-      header: "Date",
+      header: "Fecha",
       sortable: true,
       render: (item) => (
         <span className="text-muted-foreground">
@@ -127,7 +139,7 @@ export default function LeadsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Leads</h1>
         <p className="text-muted-foreground">
-          Manage and track all incoming leads.
+          Administra y da seguimiento a todos los leads entrantes.
         </p>
       </div>
 
@@ -135,7 +147,7 @@ export default function LeadsPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name or email..."
+            placeholder="Buscar por nombre o email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -147,7 +159,7 @@ export default function LeadsPage() {
           className="gap-2"
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters
+          Filtros
           {statusFilter && (
             <Badge variant="secondary" className="ml-1">
               1
@@ -163,7 +175,7 @@ export default function LeadsPage() {
             size="sm"
             onClick={() => setStatusFilter("")}
           >
-            All
+            Todas
           </Button>
           {statusOptions.map((status) => (
             <Button
@@ -172,7 +184,7 @@ export default function LeadsPage() {
               size="sm"
               onClick={() => setStatusFilter(status)}
             >
-              {status.replace(/_/g, " ")}
+              {statusLabels[status] ?? status.replace(/_/g, " ")}
             </Button>
           ))}
         </div>

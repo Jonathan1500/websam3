@@ -112,13 +112,13 @@ export default function PricingPage() {
   const columns: Column<Record<string, unknown>>[] = [
     {
       key: "technology",
-      header: "Technology",
+      header: "Tecnología",
       sortable: true,
       render: (item) => <span className="font-medium">{item.technology as string}</span>,
     },
     {
       key: "complexity",
-      header: "Complexity",
+      header: "Complejidad",
       sortable: true,
       render: (item) => (
         <Badge
@@ -136,19 +136,19 @@ export default function PricingPage() {
     },
     {
       key: "min_hours",
-      header: "Min Hours",
+      header: "Horas Mín.",
       sortable: true,
       render: (item) => <span>{item.min_hours as number}h</span>,
     },
     {
       key: "max_hours",
-      header: "Max Hours",
+      header: "Horas Máx.",
       sortable: true,
       render: (item) => <span>{item.max_hours as number}h</span>,
     },
     {
       key: "rate_multiplier",
-      header: "Rate",
+      header: "Tarifa",
       sortable: true,
       render: (item) => (
         <span className="font-mono">{(item.rate_multiplier as number).toFixed(2)}x</span>
@@ -156,10 +156,10 @@ export default function PricingPage() {
     },
     {
       key: "active",
-      header: "Status",
+      header: "Estado",
       render: (item) => (
         <Badge variant={item.active ? "success" : "secondary"}>
-          {item.active ? "Active" : "Inactive"}
+          {item.active ? "Activa" : "Inactiva"}
         </Badge>
       ),
     },
@@ -194,12 +194,12 @@ export default function PricingPage() {
                 className="text-destructive"
                 onClick={() => deleteRule(item.id as string)}
               >
-                Delete
+                Eliminar
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => toggleActive(item.id as string, item.active as boolean)}
               >
-                {item.active ? "Deactivate" : "Activate"}
+                {item.active ? "Desactivar" : "Activar"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -212,25 +212,25 @@ export default function PricingPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Pricing Rules</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Reglas de Precios</h1>
           <p className="text-muted-foreground">
-            Manage pricing multipliers by technology and complexity.
+            Administra los multiplicadores de precio por tecnología y complejidad.
           </p>
         </div>
         <Button onClick={() => setShowNew(true)} className="gap-2">
           <Plus className="h-4 w-4" />
-          Add Rule
+          Nueva Regla
         </Button>
       </div>
 
       {(showNew || editingId) && (
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-sm font-medium mb-4">
-            {editingId ? "Edit Rule" : "New Rule"}
+            {editingId ? "Editar Regla" : "Nueva Regla"}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             <Input
-              placeholder="Technology"
+              placeholder="Tecnología"
               value={form.technology}
               onChange={(e) => setForm({ ...form, technology: e.target.value })}
             />
@@ -244,13 +244,13 @@ export default function PricingPage() {
               }
               className="flex h-10 w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
             >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="low">Baja</option>
+              <option value="medium">Media</option>
+              <option value="high">Alta</option>
             </select>
             <Input
               type="number"
-              placeholder="Min Hours"
+              placeholder="Horas Mín."
               value={form.min_hours || ""}
               onChange={(e) =>
                 setForm({ ...form, min_hours: Number(e.target.value) })
@@ -258,7 +258,7 @@ export default function PricingPage() {
             />
             <Input
               type="number"
-              placeholder="Max Hours"
+              placeholder="Horas Máx."
               value={form.max_hours || ""}
               onChange={(e) =>
                 setForm({ ...form, max_hours: Number(e.target.value) })
@@ -280,7 +280,7 @@ export default function PricingPage() {
               onClick={() => (editingId ? updateRule(editingId) : createRule)}
             >
               <Check className="h-3.5 w-3.5 mr-1" />
-              {editingId ? "Update" : "Create"}
+              {editingId ? "Actualizar" : "Crear"}
             </Button>
             <Button
               size="sm"
@@ -292,7 +292,7 @@ export default function PricingPage() {
               }}
             >
               <X className="h-3.5 w-3.5 mr-1" />
-              Cancel
+              Cancelar
             </Button>
           </div>
         </div>

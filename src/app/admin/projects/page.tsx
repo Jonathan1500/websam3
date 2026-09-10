@@ -36,6 +36,18 @@ const statusColors: Record<string, "default" | "secondary" | "success" | "destru
   completed: "success",
 };
 
+const statusLabels: Record<string, string> = {
+  new: "Nuevo",
+  analyzing: "Analizando",
+  quote_ready: "Cotización lista",
+  contacted: "Contactado",
+  negotiation: "Negociación",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  development: "En desarrollo",
+  completed: "Completado",
+};
+
 export default function ProjectsPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -75,7 +87,7 @@ export default function ProjectsPage() {
   const columns: Column<Record<string, unknown>>[] = [
     {
       key: "name",
-      header: "Project",
+      header: "Proyecto",
       sortable: true,
       render: (item) => (
         <div>
@@ -88,37 +100,37 @@ export default function ProjectsPage() {
     },
     {
       key: "lead",
-      header: "Lead",
+      header: "Cliente",
       render: (item) => {
         const lead = item.lead as { name?: string } | null;
-        return <span>{lead?.name ?? "Unknown"}</span>;
+        return        <span>{lead?.name ?? "Desconocido"}</span>;
       },
     },
     {
       key: "status",
-      header: "Status",
+      header: "Estado",
       sortable: true,
       render: (item) => (
         <Badge variant={statusColors[item.status as string] ?? "secondary"}>
-          {(item.status as string).replace(/_/g, " ")}
+          {statusLabels[item.status as string] ?? (item.status as string).replace(/_/g, " ")}
         </Badge>
       ),
     },
     {
       key: "technology",
-      header: "Technology",
+      header: "Tecnología",
       sortable: true,
       render: (item) => <span>{item.technology as string}</span>,
     },
     {
       key: "estimated_hours",
-      header: "Hours",
+      header: "Horas",
       sortable: true,
       render: (item) => <span>{item.estimated_hours as number}h</span>,
     },
     {
       key: "start_date",
-      header: "Dates",
+      header: "Fechas",
       sortable: true,
       render: (item) => (
         <span className="text-muted-foreground text-xs">
@@ -134,7 +146,7 @@ export default function ProjectsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Projects</h1>
         <p className="text-muted-foreground">
-          Track and manage all projects.
+          Gestiona y da seguimiento a todos los proyectos.
         </p>
       </div>
 
@@ -142,7 +154,7 @@ export default function ProjectsPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name or technology..."
+            placeholder="Buscar por nombre o tecnología..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -154,7 +166,7 @@ export default function ProjectsPage() {
           className="gap-2"
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters
+          Filtros
           {statusFilter && (
             <Badge variant="secondary" className="ml-1">1</Badge>
           )}
@@ -168,7 +180,7 @@ export default function ProjectsPage() {
             size="sm"
             onClick={() => setStatusFilter("")}
           >
-            All
+            Todas
           </Button>
           {statusOptions.map((status) => (
             <Button
@@ -177,7 +189,7 @@ export default function ProjectsPage() {
               size="sm"
               onClick={() => setStatusFilter(status)}
             >
-              {status.replace(/_/g, " ")}
+              {statusLabels[status] ?? status.replace(/_/g, " ")}
             </Button>
           ))}
         </div>

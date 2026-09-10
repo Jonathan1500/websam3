@@ -24,6 +24,18 @@ const statuses = [
   "completed",
 ] as const;
 
+const statusLabels: Record<string, string> = {
+  new: "Nuevo",
+  analyzing: "Analizando",
+  quote_ready: "Cotización lista",
+  contacted: "Contactado",
+  negotiation: "Negociación",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  development: "En desarrollo",
+  completed: "Completado",
+};
+
 export function ProjectDetailActions({
   projectId,
   currentStatus,
@@ -49,7 +61,7 @@ export function ProjectDetailActions({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={updating}>
-          Change Status
+          Cambiar estado
           <ChevronDown className="h-4 w-4 ml-1" />
         </Button>
       </DropdownMenuTrigger>
@@ -60,7 +72,7 @@ export function ProjectDetailActions({
             onClick={() => updateStatus(status)}
             className={status === currentStatus ? "bg-muted" : ""}
           >
-            <span className="capitalize">{status.replace(/_/g, " ")}</span>
+            {statusLabels[status] ?? status.replace(/_/g, " ")}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

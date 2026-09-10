@@ -22,6 +22,18 @@ const statusColors: Record<string, "default" | "secondary" | "success" | "destru
   completed: "success",
 };
 
+const statusLabels: Record<string, string> = {
+  new: "Nuevo",
+  analyzing: "Analizando",
+  quote_ready: "Cotización lista",
+  contacted: "Contactado",
+  negotiation: "Negociación",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  development: "En desarrollo",
+  completed: "Completado",
+};
+
 export default async function LeadDetailPage({
   params,
 }: {
@@ -53,11 +65,11 @@ export default async function LeadDetailPage({
 
   const infoItems = [
     { icon: Mail, label: "Email", value: lead.email },
-    { icon: Phone, label: "Phone", value: lead.phone },
-    { icon: Building, label: "Company", value: lead.company },
+    { icon: Phone, label: "Teléfono", value: lead.phone },
+    { icon: Building, label: "Empresa", value: lead.company },
     { icon: Globe, label: "Telegram", value: lead.telegram_username ? `@${lead.telegram_username}` : null },
-    { icon: Tag, label: "Service", value: lead.service?.replace(/_/g, " ") },
-    { icon: Calendar, label: "Budget", value: lead.budget_range },
+    { icon: Tag, label: "Servicio", value: lead.service?.replace(/_/g, " ") },
+    { icon: Calendar, label: "Presupuesto", value: lead.budget_range },
   ].filter((item) => item.value);
 
   return (
@@ -68,7 +80,7 @@ export default async function LeadDetailPage({
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Leads
+          Volver a Leads
         </Link>
       </div>
 
@@ -77,10 +89,10 @@ export default async function LeadDetailPage({
           <h1 className="text-2xl font-bold tracking-tight">{lead.name}</h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant={statusColors[lead.status] ?? "secondary"}>
-              {lead.status.replace(/_/g, " ")}
+              {statusLabels[lead.status] ?? lead.status}
             </Badge>
             <span className="text-sm text-muted-foreground">
-              from {lead.source} · {formatDate(lead.created_at)}
+              origen {lead.source} · {formatDate(lead.created_at)}
             </span>
           </div>
         </div>
@@ -92,7 +104,7 @@ export default async function LeadDetailPage({
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Contact Information</CardTitle>
+              <CardTitle className="text-lg">Información de Contacto</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -110,7 +122,7 @@ export default async function LeadDetailPage({
               </div>
               {lead.deadline && (
                 <div className="mt-4 pt-4 border-t border-border">
-                  <p className="text-xs text-muted-foreground">Deadline</p>
+                  <p className="text-xs text-muted-foreground">Plazo</p>
                   <p className="text-sm font-medium">{formatDate(lead.deadline)}</p>
                 </div>
               )}
@@ -120,7 +132,7 @@ export default async function LeadDetailPage({
           {lead.notes && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Notes</CardTitle>
+                <CardTitle className="text-lg">Notas</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm whitespace-pre-wrap">{lead.notes}</p>
@@ -132,19 +144,19 @@ export default async function LeadDetailPage({
           {analysis && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">AI Analysis</CardTitle>
+                <CardTitle className="text-lg">Análisis IA</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {analysis.project_type && (
                     <div>
-                      <p className="text-xs text-muted-foreground">Project Type</p>
+                      <p className="text-xs text-muted-foreground">Tipo de Proyecto</p>
                       <p className="text-sm font-medium">{analysis.project_type}</p>
                     </div>
                   )}
                   {analysis.suggested_tech && (
                     <div>
-                      <p className="text-xs text-muted-foreground">Suggested Tech</p>
+                      <p className="text-xs text-muted-foreground">Tecnología Sugerida</p>
                       <p className="text-sm font-medium">{analysis.suggested_tech}</p>
                     </div>
                   )}
@@ -166,7 +178,7 @@ export default async function LeadDetailPage({
                   )}
                   {analysis.estimated_hours_min && analysis.estimated_hours_max && (
                     <div>
-                      <p className="text-xs text-muted-foreground">Est. Hours</p>
+                      <p className="text-xs text-muted-foreground">Horas Est.</p>
                       <p className="text-sm font-medium">
                         {analysis.estimated_hours_min}–{analysis.estimated_hours_max}h
                       </p>
@@ -175,7 +187,7 @@ export default async function LeadDetailPage({
                 </div>
                 {analysis.features && analysis.features.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-2">Features</p>
+                    <p className="text-xs text-muted-foreground mb-2">Funcionalidades</p>
                     <div className="flex flex-wrap gap-1">
                       {analysis.features.map((f: string, i: number) => (
                         <Badge key={i} variant="outline">
@@ -187,7 +199,7 @@ export default async function LeadDetailPage({
                 )}
                 {analysis.risks && analysis.risks.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-2">Risks</p>
+                    <p className="text-xs text-muted-foreground mb-2">Riesgos</p>
                     <div className="flex flex-wrap gap-1">
                       {analysis.risks.map((r: string, i: number) => (
                         <Badge key={i} variant="destructive">
@@ -207,7 +219,7 @@ export default async function LeadDetailPage({
           {/* Quotes */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Quotes</CardTitle>
+              <CardTitle className="text-lg">Cotizaciones</CardTitle>
             </CardHeader>
             <CardContent>
               {quotes && quotes.length > 0 ? (
@@ -225,14 +237,14 @@ export default async function LeadDetailPage({
                         </p>
                       </div>
                       <Badge variant={statusColors[q.status] ?? "secondary"}>
-                        {q.status}
+                        {q.status === "draft" ? "Borrador" : q.status === "sent" ? "Enviada" : q.status === "viewed" ? "Vista" : q.status === "accepted" ? "Aceptada" : q.status === "rejected" ? "Rechazada" : q.status === "expired" ? "Expirada" : q.status}
                       </Badge>
                     </Link>
                   ))}
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  No quotes yet
+                  Sin cotizaciones aún
                 </p>
               )}
             </CardContent>
@@ -241,7 +253,7 @@ export default async function LeadDetailPage({
           {/* Conversations */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Conversations</CardTitle>
+              <CardTitle className="text-lg">Conversaciones</CardTitle>
             </CardHeader>
             <CardContent>
               {conversations && conversations.length > 0 ? (
@@ -269,7 +281,7 @@ export default async function LeadDetailPage({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  No conversations
+                  Sin conversaciones
                 </p>
               )}
             </CardContent>
@@ -279,7 +291,7 @@ export default async function LeadDetailPage({
           {attachments && attachments.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Attachments</CardTitle>
+                <CardTitle className="text-lg">Archivos Adjuntos</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">

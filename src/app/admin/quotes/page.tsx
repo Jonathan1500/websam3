@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, Eye, Send } from "lucide-react";
+import { Search, SlidersHorizontal, Eye, Send, FileDown } from "lucide-react";
 import { DataTable, Column } from "@/components/dashboard/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -137,8 +137,25 @@ export default function QuotesPage() {
               e.stopPropagation();
               router.push(`/admin/quotes/${item.id}`);
             }}
+            title="Ver detalle"
           >
             <Eye className="h-4 w-4" />
+          </Button>
+          {/* Descargar PDF generado por el sistema (sesión admin => autorizado) */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(
+                `/api/quote/pdf?id=${item.id}`,
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+            title="Descargar PDF"
+          >
+            <FileDown className="h-4 w-4" />
           </Button>
           {item.status === "draft" && (
             <Button

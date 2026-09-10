@@ -62,8 +62,8 @@ export default function ServicesPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Services</h1>
-          <p className="text-muted-foreground">Loading services...</p>
+          <h1 className="text-2xl font-bold tracking-tight">Servicios</h1>
+          <p className="text-muted-foreground">Cargando servicios...</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -84,9 +84,9 @@ export default function ServicesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Services</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Servicios</h1>
         <p className="text-muted-foreground">
-          Manage the services offered on your site.
+          Administra los servicios ofrecidos en tu sitio.
         </p>
       </div>
 
@@ -111,7 +111,7 @@ export default function ServicesPage() {
                 )}
               </div>
               <Badge variant={service.active ? "success" : "secondary"}>
-                {service.active ? "Active" : "Inactive"}
+                {service.active ? "Activo" : "Inactivo"}
               </Badge>
             </CardHeader>
             <CardContent>
@@ -127,7 +127,7 @@ export default function ServicesPage() {
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => saveEdit(service.id)}>
                       <Check className="h-3.5 w-3.5 mr-1" />
-                      Save
+                      Guardar
                     </Button>
                     <Button
                       size="sm"
@@ -135,7 +135,7 @@ export default function ServicesPage() {
                       onClick={() => setEditingId(null)}
                     >
                       <X className="h-3.5 w-3.5 mr-1" />
-                      Cancel
+                      Cancelar
                     </Button>
                   </div>
                 </div>
@@ -151,14 +151,14 @@ export default function ServicesPage() {
                       onClick={() => startEdit(service)}
                     >
                       <Pencil className="h-3.5 w-3.5 mr-1" />
-                      Edit
+                      Editar
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => toggleActive(service.id, service.active)}
                     >
-                      {service.active ? "Deactivate" : "Activate"}
+                      {service.active ? "Desactivar" : "Activar"}
                     </Button>
                   </div>
                 </>
@@ -171,7 +171,7 @@ export default function ServicesPage() {
       {services.length === 0 && (
         <div className="rounded-2xl border border-border bg-card p-12 text-center">
           <Wrench className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-          <p className="text-sm text-muted-foreground">No services found</p>
+          <p className="text-sm text-muted-foreground">No se encontraron servicios</p>
         </div>
       )}
     </div>

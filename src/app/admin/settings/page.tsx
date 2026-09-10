@@ -133,8 +133,8 @@ export default function SettingsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground">Loading settings...</p>
+          <h1 className="text-2xl font-bold tracking-tight">Configuración</h1>
+          <p className="text-muted-foreground">Cargando configuración...</p>
         </div>
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -158,14 +158,14 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Configuración</h1>
           <p className="text-muted-foreground">
-            Configure your site and application settings.
+            Configura tu sitio y las opciones de la aplicación.
           </p>
         </div>
         <Button onClick={saveSettings} disabled={saving} className="gap-2">
           <Save className="h-4 w-4" />
-          {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
+          {saving ? "Guardando..." : saved ? "¡Guardado!" : "Guardar cambios"}
         </Button>
       </div>
 
@@ -181,13 +181,13 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Globe className="h-5 w-5 text-muted-foreground" />
-              <CardTitle className="text-lg">Contact Information</CardTitle>
+              <CardTitle className="text-lg">Información de Contacto</CardTitle>
             </div>
-            <CardDescription>Public contact details shown on the site.</CardDescription>
+            <CardDescription>Datos de contacto públicos del sitio.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-sm font-medium">Site Name</label>
+              <label className="text-sm font-medium">Nombre del Sitio</label>
               <Input
                 value={settings.site_name}
                 onChange={(e) =>
@@ -197,7 +197,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Description</label>
+              <label className="text-sm font-medium">Descripción</label>
               <Textarea
                 value={settings.site_description}
                 onChange={(e) =>
@@ -219,7 +219,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium">Phone</label>
+                <label className="text-sm font-medium">Teléfono</label>
                 <Input
                   value={settings.contact_phone}
                   onChange={(e) =>
@@ -230,7 +230,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium">Address</label>
+              <label className="text-sm font-medium">Dirección</label>
               <Input
                 value={settings.contact_address}
                 onChange={(e) =>
@@ -247,13 +247,13 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Palette className="h-5 w-5 text-muted-foreground" />
-              <CardTitle className="text-lg">Branding</CardTitle>
+              <CardTitle className="text-lg">Marca</CardTitle>
             </div>
-            <CardDescription>Visual identity and branding settings.</CardDescription>
+            <CardDescription>Identidad visual y configuración de marca.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-sm font-medium">Tagline</label>
+              <label className="text-sm font-medium">Eslogan</label>
               <Input
                 value={settings.branding_tagline}
                 onChange={(e) =>
@@ -263,7 +263,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Badge Text</label>
+              <label className="text-sm font-medium">Texto del Insignia</label>
               <Input
                 value={settings.branding_badge}
                 onChange={(e) =>
@@ -273,7 +273,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Base Hourly Rate (USD)</label>
+              <label className="text-sm font-medium">Tarifa Base por Hora (GTQ)</label>
               <Input
                 type="number"
                 value={settings.base_hourly_rate || ""}
@@ -293,11 +293,11 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Key className="h-5 w-5 text-muted-foreground" />
-              <CardTitle className="text-lg">API Configuration</CardTitle>
+              <CardTitle className="text-lg">Configuración de API</CardTitle>
             </div>
             <CardDescription>
-              External service API keys. Los valores nunca se muestran: solo se
-              indica si ya están configuradas. Escribe una nueva para reemplazarla.
+              API keys de servicios externos. Los valores nunca se muestran: solo
+              se indica si ya están configuradas. Escribe una nueva para reemplazarla.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -339,9 +339,9 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Bot className="h-5 w-5 text-muted-foreground" />
-              <CardTitle className="text-lg">Bot Settings</CardTitle>
+              <CardTitle className="text-lg">Configuración del Bot</CardTitle>
             </div>
-            <CardDescription>Telegram bot and chat configuration.</CardDescription>
+            <CardDescription>Configuración del bot y chat de Telegram.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -358,7 +358,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Welcome Message</label>
+              <label className="text-sm font-medium">Mensaje de Bienvenida</label>
               <Textarea
                 value={settings.bot_welcome_message}
                 onChange={(e) =>
@@ -371,7 +371,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Fallback Message</label>
+              <label className="text-sm font-medium">Mensaje de Respaldo</label>
               <Textarea
                 value={settings.bot_fallback_message}
                 onChange={(e) =>
