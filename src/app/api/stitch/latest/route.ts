@@ -9,8 +9,6 @@ export const runtime = "nodejs";
 // Es rápido (solo lectura), pensado para sondear cada pocos segundos mientras
 // Stitch termina de generar en segundo plano.
 export async function GET(request: Request) {
-  let stitchClient: { close: () => Promise<void> } | null = null;
-
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId") ?? "";
@@ -38,7 +36,6 @@ export async function GET(request: Request) {
     }
 
     const { stitch } = await import("@google/stitch-sdk");
-    stitchClient = stitch as unknown as { close: () => Promise<void> };
 
     const project = stitch.project(projectId);
     const screens = await project.screens();
@@ -47,14 +44,13 @@ export async function GET(request: Request) {
     console.log(`[Stitch latest] Project ${projectId}: ${screens.length} total screens, ${fresh.length} new`);
     if (screens.length > 0) {
       console.log(`[Stitch latest] Screen IDs: ${screens.map(s => s.id).join(", ")}`);
-      console.log(`[Stitch latest] Known IDs: ${[...knownIds].join(", ") || "(none)"}`);
     }
 
     const designs = [];
     let lastDesignId: string | null = null;
     for (const screen of fresh) {
       try {
-        // Reintentar getImage hasta 2 veces por si la imagen aún se está procesando
+        // Reintentar getImage hasta 3 veces por si la imagen aún se está procesando
         let imageUrl: string | null = null;
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
@@ -98,11 +94,6 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[Stitch API latest] Error:", error);
     return NextResponse.json({ designs: [] }, { status: 200 });
-  } finally {
-    try {
-      await stitchClient?.close();
-    } catch {
-      // Cierre best-effort
-    }
   }
+  // NO cerrar stitch client — AbortError al hacer close() en poll
 }

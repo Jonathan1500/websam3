@@ -123,8 +123,6 @@ function friendlyError(message: string): string {
 }
 
 export async function POST(request: Request) {
-  let stitchClient: { close: () => Promise<void> } | null = null;
-
   try {
     const body = await request.json();
     const validationResult = GenerateDesignSchema.safeParse(body);
@@ -162,7 +160,6 @@ export async function POST(request: Request) {
     console.log(
       `[Stitch API] Proyecto listo en ${Date.now() - t0}ms (id=${project.id}, reutilizado=${Boolean(existingProjectId)})`
     );
-    stitchClient = stitch as unknown as { close: () => Promise<void> };
 
     const prompt = buildHomePrompt(description, features, service, style, brandColors);
     const t1 = Date.now();
@@ -243,11 +240,6 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: friendlyError(message) }, { status: 500 });
-  } finally {
-    try {
-      await stitchClient?.close();
-    } catch {
-      // Cierre best-effort
-    }
   }
+  // NO cerrar stitch client — AbortError al hacer close()
 }
