@@ -1,184 +1,157 @@
+"use client";
+
 import { Users, FileText, FolderKanban, MessageSquare, TrendingUp, UserPlus } from "lucide-react";
-export const dynamic = "force-dynamic";
-import { createServiceClient } from "@/lib/supabase/server";
+import { useEffect, useState } from "react";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import type { Lead, Conversation } from "@/types";
+import { createClient } from "@/lib/supabase/client";
 
-export default async function AdminDashboardPage() {
-  const supabase = await createServiceClient();
+interface DashboardLead {
+  id: string;
+  name: string;
+  service: string;
+  source: string;
+  status: string;
+  created_at: string;
+}
 
-  const [
-    { count: totalLeads },
-    { count: newLeads },
-    { count: pendingQuotes },
-    { count: activeProjects },
-    { count: activeConversations },
-    { data: recentLeads },
-    { data: recentConversations },
-    { data: acceptedQuotes },
-  ] = await Promise.all([
-    supabase.from("leads").select("*", { count: "exact", head: true }),
-    supabase
-      .from("leads")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "new"),
-    supabase
-      .from("quotes")
-      .select("*", { count: "exact", head: true })
-      .in("status", ["draft", "sent", "viewed"]),
-    supabase
-      .from("projects")
-      .select("*", { count: "exact", head: true })
-      .in("status", ["development", "analyzing"]),
-    supabase
-      .from("conversations")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "active"),
-    supabase
-      .from("leads")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(5),
-    supabase
-      .from("conversations")
-      .select("*, lead:leads(name)")
-      .order("updated_at", { ascending: false })
-      .limit(5),
-    supabase
-      .from("quotes")
-      .select("total")
-      .eq("status", "accepted"),
-  ]);
+interface DashboardConversation {
+  id: string;
+  channel: string;
+  status: string;
+  updated_at: string;
+  lead?: { name?: string } | null;
+}
 
-  const potentialRevenue =
-    acceptedQuotes?.reduce((sum: number, q: { total?: number }) => sum + (q.total || 0), 0) ?? 0;
+interface DashboardStats {
+  totalLeads: number;
+  newLeads: number;
+  pendingQuotes: number;
+  activeProjects: number;
+  activeConversations: number;
+  potentialRevenue: number;
+  recentLeads: DashboardLead[];
+  recentConversations: DashboardConversation[];
+}
 
-  const stats = [
-    { icon: Users, value: totalLeads ?? 0, label: "Total Leads" },
-    { icon: UserPlus, value: newLeads ?? 0, label: "New Leads" },
-    { icon: FileText, value: pendingQuotes ?? 0, label: "Pending Quotes" },
-    { icon: FolderKanban, value: activeProjects ?? 0, label: "Active Projects" },
-    {
-      icon: MessageSquare,
-      value: activeConversations ?? 0,
-      label: "Active Conversations",
-    },
-    {
-      icon: TrendingUp,
-      value: formatCurrency(potentialRevenue),
-      label: "Potential Revenue",
-    },
-  ];
+export default function AdminDashboardPage() {
+  const supabase = createClient();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      const [
+        { count: totalLeads },
+        { count: newLeads },
+        { count: pendingQuotes },
+        { count: activeProjects },
+        { count: activeConversations },
+        { data: recentLeads },
+        { data: recentConversations },
+        { data: acceptedQuotes },
+      ] = await Promise.all([
+        supabase.from("leads").select("*", { count: "exact", head: true }),
+        supabase.from("leads").select("*", { count: "exact", head: true }).eq("status", "new"),
+        supabase.from("quotes").select("*", { count: "exact", head: true }).in("status", ["draft", "sent", "viewed"]),
+        supabase.from("projects").select("*", { count: "exact", head: true }).in("status", ["development", "analyzing"]),
+        supabase.from("conversations").select("*", { count: "exact", head: true }).eq("status", "active"),
+        supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(5),
+        supabase.from("conversations").select("*, lead:leads(name)").order("updated_at", { ascending: false }).limit(5),
+        supabase.from("quotes").select("total").eq("status", "accepted"),
+      ]);
+
+      const potentialRevenue = acceptedQuotes?.reduce((sum: number, q: { total?: number }) => sum + (q.total || 0), 0) ?? 0;
+
+      setStats({
+        totalLeads: totalLeads ?? 0,
+        newLeads: newLeads ?? 0,
+        pendingQuotes: pendingQuotes ?? 0,
+        activeProjects: activeProjects ?? 0,
+        activeConversations: activeConversations ?? 0,
+        potentialRevenue,
+        recentLeads: (recentLeads ?? []) as DashboardLead[],
+        recentConversations: (recentConversations ?? []) as DashboardConversation[],
+      });
+    }
+    load();
+  }, [supabase]);
 
   const statusColors: Record<string, "default" | "secondary" | "success" | "destructive" | "outline"> = {
-    new: "default",
-    analyzing: "secondary",
-    quote_ready: "secondary",
-    contacted: "outline",
-    negotiation: "secondary",
-    approved: "success",
-    rejected: "destructive",
-    development: "success",
-    completed: "success",
+    new: "default", analyzing: "secondary", quote_ready: "secondary", contacted: "outline",
+    negotiation: "secondary", approved: "success", rejected: "destructive",
+    development: "success", completed: "success",
   };
+
+  if (!stats) {
+    return <div className="p-8 text-muted-foreground animate-pulse">Cargando dashboard...</div>;
+  }
+
+  const statCards = [
+    { icon: Users, value: stats.totalLeads, label: "Total Leads" },
+    { icon: UserPlus, value: stats.newLeads, label: "New Leads" },
+    { icon: FileText, value: stats.pendingQuotes, label: "Pending Quotes" },
+    { icon: FolderKanban, value: stats.activeProjects, label: "Active Projects" },
+    { icon: MessageSquare, value: stats.activeConversations, label: "Active Conversations" },
+    { icon: TrendingUp, value: formatCurrency(stats.potentialRevenue), label: "Potential Revenue" },
+  ];
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Overview of your business metrics and recent activity.
-        </p>
+        <p className="text-muted-foreground">Overview of your business metrics and recent activity.</p>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {stats.map((stat) => (
-          <StatCard
-            key={stat.label}
-            icon={stat.icon}
-            value={stat.value}
-            label={stat.label}
-          />
+        {statCards.map((stat) => (
+          <StatCard key={stat.label} icon={stat.icon} value={stat.value} label={stat.label} />
         ))}
       </div>
 
-      {/* Recent Data */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Recent Leads */}
         <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Leads</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-lg">Recent Leads</CardTitle></CardHeader>
           <CardContent>
-            {recentLeads && recentLeads.length > 0 ? (
+            {stats.recentLeads.length > 0 ? (
               <div className="space-y-3">
-                {recentLeads.map((lead: Lead) => (
-                  <a
-                    key={lead.id}
-                    href={`/admin/leads/${lead.id}`}
-                    className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50"
-                  >
+                {stats.recentLeads.map((lead) => (
+                  <a key={lead.id} href={`/admin/leads/${lead.id}`} className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50">
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{lead.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {lead.service} · {lead.source}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{lead.service} · {lead.source}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <Badge variant={statusColors[lead.status] ?? "secondary"}>
-                        {lead.status.replace(/_/g, " ")}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground hidden sm:block">
-                        {formatDate(lead.created_at)}
-                      </span>
+                      <Badge variant={statusColors[lead.status] ?? "secondary"}>{lead.status.replace(/_/g, " ")}</Badge>
+                      <span className="text-xs text-muted-foreground hidden sm:block">{formatDate(lead.created_at)}</span>
                     </div>
                   </a>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No leads yet
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-8">No leads yet</p>
             )}
           </CardContent>
         </Card>
 
-        {/* Recent Conversations */}
         <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Conversations</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-lg">Recent Conversations</CardTitle></CardHeader>
           <CardContent>
-            {recentConversations && recentConversations.length > 0 ? (
+            {stats.recentConversations.length > 0 ? (
               <div className="space-y-3">
-                {recentConversations.map((conv: Conversation & { lead?: { name?: string } | null }) => (
-                  <a
-                    key={conv.id}
-                    href={`/admin/conversations/${conv.id}`}
-                    className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50"
-                  >
+                {stats.recentConversations.map((conv) => (
+                  <a key={conv.id} href={`/admin/conversations/${conv.id}`} className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {(conv.lead as { name?: string } | null)?.name ?? "Unknown"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {conv.channel} · {conv.status}
-                      </p>
+                      <p className="text-sm font-medium truncate">{conv.lead?.name ?? "Unknown"}</p>
+                      <p className="text-xs text-muted-foreground">{conv.channel} · {conv.status}</p>
                     </div>
-                    <span className="text-xs text-muted-foreground shrink-0">
-                      {formatDate(conv.updated_at)}
-                    </span>
+                    <span className="text-xs text-muted-foreground shrink-0">{formatDate(conv.updated_at)}</span>
                   </a>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No conversations yet
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
             )}
           </CardContent>
         </Card>
