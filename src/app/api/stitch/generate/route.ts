@@ -33,11 +33,11 @@ const GenerateDesignSchema = z.object({
 
 const STYLE_PROMPTS: Record<string, string> = {
   moderno:
-    "Visual style: dark modern theme, near-black background, violet-to-cyan gradient accents, glassmorphism cards, bold contemporary typography",
+    "Dark modern theme, violet-to-cyan gradient accents, glassmorphism cards, bold typography",
   corporativo:
-    "Visual style: clean light corporate theme, white background, navy blue accents, generous whitespace, trustworthy professional layout, crisp sans-serif typography",
+    "Clean light corporate theme, white background, navy blue accents, professional layout",
   vibrante:
-    "Visual style: vibrant creative theme, bold saturated colors with warm orange-magenta accents, playful shapes, energetic hero, expressive typography",
+    "Vibrant creative theme, bold saturated colors, warm orange-magenta accents, playful shapes",
 };
 
 function buildHomePrompt(
@@ -50,11 +50,11 @@ function buildHomePrompt(
   const parts: string[] = [];
 
   parts.push(
-    `Design ONE single high-quality modern HOME page (landing page only, NOT a full app, NOT multiple pages) for the following project:\n\n${description}`
+    `Design a modern home page (landing page only) for: ${description}`
   );
 
   if (features) {
-    parts.push(`\n\nSections and features to showcase on this single home page:\n${features}`);
+    parts.push(`Sections to include: ${features}`);
   }
 
   if (service) {
@@ -64,40 +64,29 @@ function buildHomePrompt(
       laravel: "Laravel enterprise application",
       nextjs: "Next.js modern web application",
       fullstack: "Full-stack web application",
-      ia: "AI-powered application with chatbot section",
+      ia: "AI-powered application with chatbot",
       automatizacion: "Process automation service",
     };
     if (serviceMap[service]) {
-      parts.push(`\n\nPlatform/tech: ${serviceMap[service]}`);
+      parts.push(`Tech: ${serviceMap[service]}`);
     }
   }
 
   parts.push(
-    "\n\nScope (STRICT - home page only):" +
-      "\n- Design ONLY the home/landing page as a single scrollable screen" +
-      "\n- Include: navigation header, hero section, brief services/features preview, one social-proof block, CTA section, and footer" +
-      "\n- Do NOT design dashboards, inner pages, login flows, or multi-screen apps" +
-      "\n- Clean, modern UI with good whitespace" +
-      "\n- Professional color palette, contemporary typography" +
-      "\n- Conversion-focused, visually appealing" +
-      "\n- Spanish language content"
+    "Scope: single scrollable home/landing page only. Include nav header, hero, features preview, CTA, footer. Clean modern UI, professional, conversion-focused. Spanish content."
   );
 
   if (style && STYLE_PROMPTS[style]) {
-    parts.push(`\n\n${STYLE_PROMPTS[style]}`);
+    parts.push(STYLE_PROMPTS[style]);
   }
 
   if (brandColors) {
     parts.push(
-      `\n\nBrand color palette (MUST use these exact colors prominently):` +
-        `\n- Primary: ${brandColors.primary} (use for main headings, buttons, key accents)` +
-        `\n- Secondary: ${brandColors.secondary} (use for backgrounds, secondary sections)` +
-        `\n- Accent: ${brandColors.accent} (use for CTAs, highlights, notifications)` +
-        `\nApply these colors throughout the design. The primary color should be the most dominant.`
+      `Use these colors: Primary ${brandColors.primary}, Secondary ${brandColors.secondary}, Accent ${brandColors.accent}`
     );
   }
 
-  return parts.join("");
+  return parts.join("\n\n");
 }
 
 function friendlyError(message: string): string {
@@ -163,12 +152,13 @@ export async function POST(request: Request) {
 
     const prompt = buildHomePrompt(description, features, service, style, brandColors);
     const t1 = Date.now();
-    console.log(`[Stitch API] generate() starting: projectId=${project.id}, prompt length=${prompt.length}`);
+    console.log(`[Stitch API] generate() starting: projectId=${project.id}`);
+    console.log(`[Stitch API] Prompt: ${prompt.substring(0, 200)}...`);
 
     // Timeout interno: si Stitch no responde en 55s, devolver error
     // (Vercel Hobby mata la función a los 60s, dejamos 5s de margen)
     const homeScreen = await Promise.race([
-      project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH").then((screen) => {
+      project.generate(prompt, "DESKTOP").then((screen) => {
         console.log(`[Stitch API] generate() completó en ${Date.now() - t1}ms, screen=${screen.id}`);
         return screen;
       }),
