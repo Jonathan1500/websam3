@@ -4,28 +4,25 @@ import { persistDesignImage } from "@/services/design-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Vercel Hobby permite max 60s; Stitch generate() tarda 30-60s con FLASH.
+// Vercel Hobby: max 60s. El endpoint NO espera a que Stitch termine —
+// lanza la generación y retorna inmediatamente. El cliente recupera
+// el diseño vía polling a /api/stitch/latest.
 export const maxDuration = 60;
 
 const GenerateDesignSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
   features: z.string().optional(),
   service: z.string().optional(),
-  // Proyecto ya creado vía /api/stitch/start (permite recuperar el diseño
-  // aunque esta llamada supere el límite del serverless).
   projectId: z
     .string()
     .regex(/^[A-Za-z0-9-]+$/)
     .optional(),
-  // Token del intento (para nombrar el archivo permanente). Opcional.
   jobToken: z
     .string()
     .regex(/^[A-Za-z0-9-]{8,64}$/)
     .optional(),
-  // Estilo base elegido por el usuario (ver STYLE_PRESETS en design-picker).
   style: z.string().max(30).optional(),
   clientName: z.string().optional(),
-  // Colores de marca del cliente (3 colores hex).
   brandColors: z
     .object({
       primary: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -126,9 +123,16 @@ function friendlyError(message: string): string {
   return message;
 }
 
+/**
+ * Lanza la generación en Stitch SIN esperar resultado.
+ * Devuelve { projectId } inmediatamente. El cliente recupera el diseño
+ * haciendo polling a /api/stitch/latest con ese projectId.
+ *
+ * La generación de Stitch tarda 30-60s+. Si el serverless function
+ * muere antes de que Stitch termine, el diseño queda guardado en el
+ * proyecto de Stitch y se recupera por polling.
+ */
 export async function POST(request: Request) {
-  let stitchClient: { close: () => Promise<void> } | null = null;
-
   try {
     const body = await request.json();
     const validationResult = GenerateDesignSchema.safeParse(body);
@@ -158,10 +162,7 @@ export async function POST(request: Request) {
     const { stitch } = await import("@google/stitch-sdk");
     const t0 = Date.now();
 
-    // Reutilizar proyecto fijo si existe (evita la llamada createProject y
-    // ahorra varios segundos). Configúralo con STITCH_PROJECT_ID en .env.local
-    // (el ID numérico que devuelve Stitch, ej. "4044680601076201931").
-    // Si el cliente ya creó un proyecto vía /api/stitch/start, se usa ese.
+    // Reutilizar proyecto si ya existe (creado vía /api/stitch/start)
     const existingProjectId = projectId || process.env.STITCH_PROJECT_ID;
     const project = existingProjectId
       ? stitch.project(existingProjectId)
@@ -171,51 +172,62 @@ export async function POST(request: Request) {
     console.log(
       `[Stitch API] Proyecto listo en ${Date.now() - t0}ms (id=${project.id}, reutilizado=${Boolean(existingProjectId)})`
     );
-    // Guardar referencia para cerrar la conexion en finally
-    stitchClient = stitch as unknown as { close: () => Promise<void> };
 
     const prompt = buildHomePrompt(description, features, service, style, brandColors);
 
-    // UNA sola llamada: genera solo la home en desktop con el modelo FLASH
-    // (mucho más rápido que PRO y suficiente para un mockup).
-    // Evita variants() y edit() para no superar el timeout del serverless
-    // (antes eran 3-4 llamadas IA encadenadas = 2-3 min -> "Failed to fetch").
-    const t1 = Date.now();
-    console.log(`[Stitch API] generate() starting: projectId=${project.id}, prompt length=${prompt.length}`);
-    const homeScreen = await project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH");
-    console.log(`[Stitch API] generate() listo en ${Date.now() - t1}ms, screen=${homeScreen.id}`);
-    // Reintentar getImage por si la imagen aún se procesa
-    let stitchUrl = null;
-    for (let i = 0; i < 3; i++) {
-      try {
-        stitchUrl = await homeScreen.getImage();
-        if (stitchUrl) break;
-      } catch {
-        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
-      }
-    }
-    if (!stitchUrl) throw new Error("getImage empty after retries");
-    // Copia permanente en Storage (si falla, se usa la URL de Stitch).
-    const finalUrl =
-      (await persistDesignImage(
-        stitchUrl,
-        jobToken || project.id,
-        homeScreen.id
-      )) || stitchUrl;
-    console.log(`[Stitch API] Total ${Date.now() - t0}ms (screen=${homeScreen.id})`);
+    // ═══════════════════════════════════════════════════════════════
+    // FIRE-AND-FORGET: lanzar generate() sin await.
+    // Stitch recibe el HTTP request y empieza a trabajar en segundo
+    // plano. El endpoint retorna YA con el projectId para que el
+    // cliente haga polling a /api/stitch/latest.
+    // ═══════════════════════════════════════════════════════════════
+    console.log(`[Stitch API] Launching generate() fire-and-forget: projectId=${project.id}`);
 
-    // Reutilizamos la misma imagen para el preview movil:
-    // evita una segunda llamada IA (edit MOBILE) que duplicaba el tiempo.
-    const designs = [
-      {
-        id: homeScreen.id,
-        label: "Diseño Home — Moderno y Profesional",
-        desktopUrl: finalUrl,
-        mobileUrl: finalUrl,
-      },
-    ];
+    // Lanzar sin await — Stitch procesa en background
+    project
+      .generate(prompt, "DESKTOP", "GEMINI_3_FLASH")
+      .then(async (screen) => {
+        console.log(`[Stitch API] generate() completó: screen=${screen.id}`);
+        // Intentar获取 la imagen y persistirla (best-effort)
+        try {
+          let stitchUrl: string | null = null;
+          for (let i = 0; i < 3; i++) {
+            try {
+              stitchUrl = await screen.getImage();
+              if (stitchUrl) break;
+            } catch {
+              await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+            }
+          }
+          if (stitchUrl) {
+            await persistDesignImage(
+              stitchUrl,
+              jobToken || project.id,
+              screen.id
+            );
+            console.log(`[Stitch API] Design persisted: screen=${screen.id}`);
+          }
+        } catch (e) {
+          console.error("[Stitch API] Background persist failed:", e);
+        }
+      })
+      .catch((err) => {
+        console.error("[Stitch API] generate() failed:", err);
+      })
+      .finally(() => {
+        // Cerrar conexión SDK después de un delay para dar tiempo
+        // a que termine el proceso
+        setTimeout(() => {
+          stitch.close().catch(() => {});
+        }, 5000);
+      });
 
-    return NextResponse.json({ designs });
+    // Retornar INMEDIATAMENTE con el projectId para polling
+    return NextResponse.json({
+      status: "generating",
+      projectId: project.id,
+      message: "Diseño en proceso. El cliente puede ver el resultado haciendo polling.",
+    });
   } catch (error) {
     console.error("[Stitch API] Error:", error);
 
@@ -223,11 +235,5 @@ export async function POST(request: Request) {
       error instanceof Error ? error.message : "Error al generar el diseño";
 
     return NextResponse.json({ error: friendlyError(message) }, { status: 500 });
-  } finally {
-    try {
-      await stitchClient?.close();
-    } catch {
-      // Cierre best-effort, no debe romper la respuesta
-    }
   }
 }

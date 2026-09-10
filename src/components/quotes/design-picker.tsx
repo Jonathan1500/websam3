@@ -77,7 +77,9 @@ export function DesignPicker({
   const MAX_RUNS = 2;
   const limitReached = runsUsed >= MAX_RUNS;
 
-  const GENERATE_TIMEOUT_MS = 70_000;
+  // El generate endpoint retorna inmediatamente (fire-and-forget),
+  // timeout corto solo para la conexión inicial.
+  const GENERATE_TIMEOUT_MS = 15_000;
   const POLL_INTERVAL_MS = 7_000;
   const POLL_MAX_WAIT_MS = 5 * 60_000;
 
@@ -118,9 +120,8 @@ export function DesignPicker({
     }
   };
 
-  // Lanza la generación en Stitch. Puede tardar más que el límite del
-  // servidor (60s): en ese caso Stitch SIGUE trabajando en segundo plano y
-  // el diseño se recoge después con pollLatest().
+  // Lanza la generación en Stitch. Retorna INMEDIATAMENTE con el projectId
+  // para que el cliente haga polling. Stitch procesa en background.
   const tryGenerateOnce = async (projectId: string, jobToken: string) => {
     const data = await fetchJson(
       "/api/stitch/generate",
@@ -131,7 +132,13 @@ export function DesignPicker({
       },
       GENERATE_TIMEOUT_MS
     );
-    return (data.designs || []) as DesignVariant[];
+    // Si devuelve designs directos (respuesta rápida inusual), usarlos
+    if (data.designs && data.designs.length > 0) {
+      return data.designs as DesignVariant[];
+    }
+    // Si retorna status=generating, Stitch está trabajando en background
+    // El cliente debe hacer polling para recuperar el diseño
+    return [] as DesignVariant[];
   };
 
   // Pregunta si ya hay diseños nuevos listos en el proyecto.
@@ -181,8 +188,11 @@ export function DesignPicker({
       console.log("[DesignPicker] generate failed, falling back to polling:", err);
     }
 
-    // 2. Sondear hasta que el diseño esté listo (aunque el paso 1 se cortara).
+    // 2. Sondear hasta que el diseño esté listo.
+    // Stitch necesita ~10-20s para empezar a generar, así que esperamos
+    // un poco antes del primer poll.
     setPhase("waiting");
+    await wait(10_000); // esperar 10s antes del primer poll
     const deadline = Date.now() + POLL_MAX_WAIT_MS;
     let pollCount = 0;
     while (Date.now() < deadline) {
