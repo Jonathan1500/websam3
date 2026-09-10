@@ -128,32 +128,37 @@ export async function middleware(request: NextRequest) {
     request.headers.get("x-real-ip") ||
     "unknown";
 
-  const blockCheck = isIPBlocked(clientIP);
-  if (blockCheck.blocked) {
-    console.warn(`[SECURITY] Blocked request from banned IP: ${clientIP} | Path: ${pathname}`);
-    return new NextResponse(
-      JSON.stringify({ error: "Access denied" }),
-      {
-        status: 403,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
-  }
+  // Skip blocklist and rate limit for admin routes (owner access)
+  const isAdmin = pathname.startsWith("/admin");
 
-  const rateCheck = recordRequest(clientIP);
-  if (!rateCheck.allowed) {
-    console.warn(`[SECURITY] Rate limit exceeded: ${clientIP} | Path: ${pathname}`);
-    const response = new NextResponse(
-      JSON.stringify({ error: "Too many requests" }),
-      {
-        status: 429,
-        headers: {
-          "Content-Type": "application/json",
-          "Retry-After": String(rateCheck.retryAfter || 60),
-        },
-      }
-    );
-    return response;
+  if (!isAdmin) {
+    const blockCheck = isIPBlocked(clientIP);
+    if (blockCheck.blocked) {
+      console.warn(`[SECURITY] Blocked request from banned IP: ${clientIP} | Path: ${pathname}`);
+      return new NextResponse(
+        JSON.stringify({ error: "Access denied" }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const rateCheck = recordRequest(clientIP);
+    if (!rateCheck.allowed) {
+      console.warn(`[SECURITY] Rate limit exceeded: ${clientIP} | Path: ${pathname}`);
+      const response = new NextResponse(
+        JSON.stringify({ error: "Too many requests" }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(rateCheck.retryAfter || 60),
+          },
+        }
+      );
+      return response;
+    }
   }
 
   if (detectSuspiciousActivity(pathname, userAgent)) {
