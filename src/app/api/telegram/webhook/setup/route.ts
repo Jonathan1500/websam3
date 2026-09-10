@@ -1,15 +1,21 @@
 import { type NextRequest } from "next/server";
 import { setWebhook, getWebhookInfo } from "@/telegram/bot";
+import { safeEqual } from "@/lib/admin-auth";
+
+function isAuthorized(request: NextRequest): boolean {
+  const authHeader = request.headers.get("authorization");
+  const adminKey = process.env.TELEGRAM_WEBHOOK_SECRET;
+
+  if (!adminKey || !authHeader) return false;
+  return safeEqual(authHeader, `Bearer ${adminKey}`);
+}
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!isAuthorized(request)) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const authHeader = request.headers.get("authorization");
-    const adminKey = process.env.TELEGRAM_WEBHOOK_SECRET;
-
-    if (!adminKey || authHeader !== `Bearer ${adminKey}`) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!appUrl) {
       return Response.json({ error: "NEXT_PUBLIC_APP_URL not set" }, { status: 500 });
@@ -45,14 +51,11 @@ export async function POST(request: NextRequest): Promise<Response> {
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
+  if (!isAuthorized(request)) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const authHeader = request.headers.get("authorization");
-    const adminKey = process.env.TELEGRAM_WEBHOOK_SECRET;
-
-    if (!adminKey || authHeader !== `Bearer ${adminKey}`) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const info = await getWebhookInfo();
 
     return Response.json({

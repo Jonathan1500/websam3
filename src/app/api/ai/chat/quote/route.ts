@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { createQuote } from "@/lib/quote-service";
+import { generatePdfToken } from "@/lib/quote-pdf-token";
 
 const ChatQuoteSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -112,8 +113,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // URL para descargar PDF: el endpoint /api/quote/pdf?id=quoteId ya existe
-    const pdfUrl = `/api/quote/pdf?id=${created.quoteId}`;
+    // URL para descargar PDF con token firmado (el endpoint exige token o sesión admin)
+    const pdfToken = generatePdfToken(created.quoteId);
+    const pdfUrl = `/api/quote/pdf?id=${created.quoteId}&token=${pdfToken}`;
 
     return Response.json({
       success: true,

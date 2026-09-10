@@ -3,15 +3,19 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import { Save, Settings, Globe, Palette, Key, Bot } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+/**
+ * Los valores de API keys JAMÁS llegan al navegador: el backend solo informa
+ * si están configuradas (api_key_*_set). Para cambiar una key se escribe una
+ * nueva; el campo no se pre-llena con el valor real.
+ */
+
 interface SiteSettings {
-  id?: string;
   site_name: string;
   site_description: string;
   contact_email: string;
@@ -21,10 +25,13 @@ interface SiteSettings {
   branding_tagline: string;
   branding_badge: string;
   base_hourly_rate: number;
-  api_key_openai: string;
-  api_key_supabase: string;
   bot_welcome_message: string;
   bot_fallback_message: string;
+}
+
+interface KeyFlags {
+  api_key_openai_set: boolean;
+  api_key_supabase_set: boolean;
 }
 
 const defaults: SiteSettings = {
@@ -37,18 +44,22 @@ const defaults: SiteSettings = {
   branding_tagline: "",
   branding_badge: "",
   base_hourly_rate: 75,
-  api_key_openai: "",
-  api_key_supabase: "",
   bot_welcome_message: "",
   bot_fallback_message: "",
 };
 
 export default function SettingsPage() {
-  const supabase = createClient();
   const [settings, setSettings] = useState<SiteSettings>(defaults);
+  const [keyFlags, setKeyFlags] = useState<KeyFlags>({
+    api_key_openai_set: false,
+    api_key_supabase_set: false,
+  });
+  const [newOpenAIKey, setNewOpenAIKey] = useState("");
+  const [newSupabaseKey, setNewSupabaseKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -56,54 +67,66 @@ export default function SettingsPage() {
 
   async function fetchSettings() {
     setLoading(true);
-    const { data } = await supabase.from("settings").select("*").single();
-    if (data) {
-      setSettings({
-        ...defaults,
-        ...data,
-        api_key_openai: data.api_key_openai ? "••••••••" : "",
-        api_key_supabase: data.api_key_supabase ? "••••••••" : "",
-      });
+    try {
+      const res = await fetch("/api/admin/settings");
+      if (res.ok) {
+        const data = await res.json();
+        setSettings({ ...defaults, ...data.settings });
+        setKeyFlags({
+          api_key_openai_set: Boolean(data.settings.api_key_openai_set),
+          api_key_supabase_set: Boolean(data.settings.api_key_supabase_set),
+        });
+      }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function saveSettings() {
     setSaving(true);
     setSaved(false);
+    setSaveError(null);
 
-    const payload: Record<string, unknown> = {
-      site_name: settings.site_name,
-      site_description: settings.site_description,
-      contact_email: settings.contact_email,
-      contact_phone: settings.contact_phone,
-      contact_address: settings.contact_address,
-      telegram_bot_username: settings.telegram_bot_username,
-      branding_tagline: settings.branding_tagline,
-      branding_badge: settings.branding_badge,
-      base_hourly_rate: settings.base_hourly_rate,
-      bot_welcome_message: settings.bot_welcome_message,
-      bot_fallback_message: settings.bot_fallback_message,
-    };
+    try {
+      const payload: Record<string, unknown> = {
+        site_name: settings.site_name,
+        site_description: settings.site_description,
+        contact_email: settings.contact_email,
+        contact_phone: settings.contact_phone,
+        contact_address: settings.contact_address,
+        telegram_bot_username: settings.telegram_bot_username,
+        branding_tagline: settings.branding_tagline,
+        branding_badge: settings.branding_badge,
+        base_hourly_rate: Number(settings.base_hourly_rate) || 0,
+        bot_welcome_message: settings.bot_welcome_message,
+        bot_fallback_message: settings.bot_fallback_message,
+      };
 
-    // Only update API keys if user typed new ones (not masked)
-    if (settings.api_key_openai && !settings.api_key_openai.startsWith("••")) {
-      payload.api_key_openai = settings.api_key_openai;
+      // Solo enviar keys si el usuario escribió una nueva
+      if (newOpenAIKey.trim()) payload.api_key_openai = newOpenAIKey.trim();
+      if (newSupabaseKey.trim()) payload.api_key_supabase = newSupabaseKey.trim();
+
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Error al guardar");
+      }
+
+      setNewOpenAIKey("");
+      setNewSupabaseKey("");
+      await fetchSettings(); // refrescar flags
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Error al guardar");
+    } finally {
+      setSaving(false);
     }
-    if (settings.api_key_supabase && !settings.api_key_supabase.startsWith("••")) {
-      payload.api_key_supabase = settings.api_key_supabase;
-    }
-
-    if (settings.id) {
-      await supabase.from("settings").update(payload).eq("id", settings.id);
-    } else {
-      const { data } = await supabase.from("settings").insert(payload).select().single();
-      if (data) setSettings((prev) => ({ ...prev, id: data.id }));
-    }
-
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
   }
 
   if (loading) {
@@ -145,6 +168,12 @@ export default function SettingsPage() {
           {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
         </Button>
       </div>
+
+      {saveError && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          {saveError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Contact Info */}
@@ -266,39 +295,40 @@ export default function SettingsPage() {
               <Key className="h-5 w-5 text-muted-foreground" />
               <CardTitle className="text-lg">API Configuration</CardTitle>
             </div>
-            <CardDescription>External service API keys.</CardDescription>
+            <CardDescription>
+              External service API keys. Los valores nunca se muestran: solo se
+              indica si ya están configuradas. Escribe una nueva para reemplazarla.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <label className="text-sm font-medium flex items-center gap-2">
                 OpenAI API Key
-                <Badge variant="outline" className="text-[10px]">
-                  Masked
+                <Badge variant={keyFlags.api_key_openai_set ? "success" : "outline"} className="text-[10px]">
+                  {keyFlags.api_key_openai_set ? "Configurada" : "No configurada"}
                 </Badge>
               </label>
               <Input
                 type="password"
-                value={settings.api_key_openai}
-                onChange={(e) =>
-                  setSettings({ ...settings, api_key_openai: e.target.value })
-                }
-                placeholder="sk-..."
+                value={newOpenAIKey}
+                onChange={(e) => setNewOpenAIKey(e.target.value)}
+                placeholder={keyFlags.api_key_openai_set ? "•••••••• (dejar vacío para conservar)" : "sk-..."}
+                autoComplete="off"
               />
             </div>
             <div>
               <label className="text-sm font-medium flex items-center gap-2">
                 Supabase Service Key
-                <Badge variant="outline" className="text-[10px]">
-                  Masked
+                <Badge variant={keyFlags.api_key_supabase_set ? "success" : "outline"} className="text-[10px]">
+                  {keyFlags.api_key_supabase_set ? "Configurada" : "No configurada"}
                 </Badge>
               </label>
               <Input
                 type="password"
-                value={settings.api_key_supabase}
-                onChange={(e) =>
-                  setSettings({ ...settings, api_key_supabase: e.target.value })
-                }
-                placeholder="eyJ..."
+                value={newSupabaseKey}
+                onChange={(e) => setNewSupabaseKey(e.target.value)}
+                placeholder={keyFlags.api_key_supabase_set ? "•••••••• (dejar vacío para conservar)" : "eyJ..."}
+                autoComplete="off"
               />
             </div>
           </CardContent>

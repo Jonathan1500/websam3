@@ -8,6 +8,7 @@ import {
 } from "@/lib/ip-blocklist";
 import { getAllCircuits, resetCircuit } from "@/lib/circuit-breaker";
 import { getSecurityLog } from "@/lib/security-logger";
+import { safeEqual } from "@/lib/admin-auth";
 
 const AdminAuthSchema = z.object({
   password: z.string(),
@@ -30,11 +31,11 @@ function isAdmin(request: NextRequest): boolean {
   const authHeader = request.headers.get("authorization");
   const adminPassword = process.env.ADMIN_SECURITY_PASSWORD;
   
-  if (!adminPassword) {
+  if (!adminPassword || !authHeader) {
     return false;
   }
   
-  return authHeader === `Bearer ${adminPassword}`;
+  return safeEqual(authHeader, `Bearer ${adminPassword}`);
 }
 
 export async function GET(request: NextRequest) {

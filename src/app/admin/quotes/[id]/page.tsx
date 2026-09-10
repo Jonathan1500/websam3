@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { ArrowLeft, FileText, User, Mail, Phone, MessageSquare, Palette, Wrench, Clock, DollarSign, Globe, Image } from "lucide-react";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import type { QuoteItem } from "@/types";
+import { getSessionUser } from "@/lib/admin-auth";
 import { QuoteDetailActions } from "./quote-detail-actions";
 
 const statusColors: Record<string, "default" | "secondary" | "success" | "destructive" | "outline"> = {
@@ -47,6 +48,11 @@ export default async function QuoteDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // Auth server-side: sin sesión válida no se renderiza nada de la BD
+  const user = await getSessionUser();
+  if (!user) redirect("/admin-login");
+
   const supabase = await createServiceClient();
 
   const { data: quote } = await supabase

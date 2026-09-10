@@ -47,3 +47,11 @@ secrets/
 *.key
 *.cert
 stitch-api-key.txt
+# Docs locales con credenciales (no subir jamás)
+*SETUP*.txt
+WEBHOOK_*.txt
+TELEGRAM_*.txt
+GUIA_*.txt
+PROXIMOS_*.txt
+*.bak
+*.bak2

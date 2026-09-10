@@ -4,6 +4,7 @@ import { logSecurityEvent } from "@/lib/security-logger";
 import { quoteRequestSchema, createQuote } from "@/lib/quote-service";
 import { sendMessage, sendDocumentBuffer } from "@/telegram/bot";
 import { generateQuotePDF, type QuotePDFData } from "@/lib/pdf-generator";
+import { generatePdfToken } from "@/lib/quote-pdf-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -132,6 +133,8 @@ export async function POST(request: NextRequest) {
         quoteId: created.quoteId,
         quoteNumber: created.quoteNumber,
         estimate: created.estimate,
+        // Token firmado de vida corta para descargar el PDF desde /cotizar/exito
+        pdfToken: generatePdfToken(created.quoteId),
       },
       { status: 201 }
     );

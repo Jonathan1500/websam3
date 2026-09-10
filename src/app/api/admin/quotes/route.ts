@@ -1,10 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Estados válidos según el ENUM quote_status de la BD
+const VALID_STATUSES = new Set([
+  "draft",
+  "sent",
+  "viewed",
+  "accepted",
+  "rejected",
+  "expired",
+]);
+
 export async function GET() {
+  // Solo sesiones autenticadas pueden leer cotizaciones (PII)
+  const { error } = await requireAdmin();
+  if (error) return error;
+
   try {
     const supabase = await createServiceClient();
 
@@ -20,7 +35,7 @@ export async function GET() {
 
     // Fetch lead names from clients
     const leadIds = [...new Set((quotes ?? []).map((q: { lead_id: string }) => q.lead_id).filter(Boolean))];
-    let leadMap: Record<string, string> = {};
+    const leadMap: Record<string, string> = {};
 
     if (leadIds.length > 0) {
       const { data: leads } = await supabase
@@ -58,12 +73,24 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  // Solo sesiones autenticadas pueden modificar cotizaciones
+  const { error } = await requireAdmin();
+  if (error) return error;
+
   try {
     const body = await request.json();
     const { id, status } = body;
 
-    if (!id || !status) {
-      return NextResponse.json({ error: "id and status required" }, { status: 400 });
+    if (
+      typeof id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ||
+      typeof status !== "string" ||
+      !VALID_STATUSES.has(status)
+    ) {
+      return NextResponse.json(
+        { error: "id (uuid) y status válidos requeridos" },
+        { status: 400 }
+      );
     }
 
     const supabase = await createServiceClient();

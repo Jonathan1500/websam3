@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { persistDesignImage } from "@/services/design-storage";
 import { saveDesign } from "@/services/design-store";
+import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -112,6 +114,22 @@ function friendlyError(message: string): string {
 }
 
 export async function POST(request: Request) {
+  // Rate limit: cada diseño consume cuota real de la API de Stitch
+  const ip = getClientIP(request);
+  const rateLimit = checkRateLimit(`stitch:${ip}`, RATE_LIMITS.stitch);
+  if (!rateLimit.allowed) {
+    logSecurityEvent({
+      type: "rate_limit_exceeded",
+      ip,
+      path: "/api/stitch/generate",
+      details: { remaining: rateLimit.remaining },
+    });
+    return NextResponse.json(
+      { error: "Demasiadas generaciones. Intenta de nuevo en una hora." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const validationResult = GenerateDesignSchema.safeParse(body);

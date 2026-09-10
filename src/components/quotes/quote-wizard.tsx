@@ -102,6 +102,7 @@ export function QuoteWizard() {
     submitError,
     quoteId,
     estimate,
+    pdfToken,
     updateField,
     nextStep,
     prevStep,
@@ -172,6 +173,9 @@ export function QuoteWizard() {
     }
     if (formData.designId) {
       successParams.set("designId", formData.designId);
+    }
+    if (pdfToken) {
+      successParams.set("token", pdfToken);
     }
     const successUrl = `/cotizar/exito?${successParams.toString()}`;
 

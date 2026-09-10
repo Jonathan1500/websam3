@@ -11,6 +11,16 @@ const TelegramQuoteSchema = z.object({
   chatId: z.number().int().positive(),
 });
 
+/**
+ * Solo el chat de admin (TELEGRAM_ADMIN_CHAT_ID) puede recibir PDFs con
+ * datos de clientes. Evita que cualquiera descargue cotizaciones a su chat.
+ */
+function isAllowedChatId(chatId: number): boolean {
+  const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!adminChatId) return false;
+  return chatId === Number(adminChatId);
+}
+
 export async function POST(request: NextRequest) {
   const ip = getClientIP(request);
 
@@ -59,6 +69,19 @@ export async function POST(request: NextRequest) {
   }
 
   const { quoteId, chatId } = validationResult.data;
+
+  if (!isAllowedChatId(chatId)) {
+    logSecurityEvent({
+      type: "unauthorized_access",
+      ip,
+      path: "/api/quote/telegram",
+      details: { chatId, quoteId },
+    });
+    return Response.json(
+      { error: "Destino no autorizado" },
+      { status: 403 }
+    );
+  }
 
   try {
     const supabase = await createServiceClient();

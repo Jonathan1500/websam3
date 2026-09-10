@@ -37,6 +37,7 @@ function QuoteSuccessContent() {
   const designUrl = searchParams.get("design");
   const designLabel = searchParams.get("designLabel") || "Diseño de referencia";
   const designId = searchParams.get("designId");
+  const pdfToken = searchParams.get("token");
 
   const hasEstimate = priceMin && priceMax;
   const [copied, setCopied] = useState(false);
@@ -284,7 +285,7 @@ function QuoteSuccessContent() {
             <div className="flex flex-col sm:flex-row gap-3">
               <Button asChild variant="outline" className="flex-1">
                 <a
-                  href={`/api/quote/pdf?id=${encodeURIComponent(quoteId)}${hasEstimate ? `&pmin=${priceMin}&pmax=${priceMax}&hmin=${hoursMin}&hmax=${hoursMax}` : ""}`}
+                  href={`/api/quote/pdf?id=${encodeURIComponent(quoteId)}${pdfToken ? `&token=${encodeURIComponent(pdfToken)}` : ""}${hasEstimate ? `&pmin=${priceMin}&pmax=${priceMax}&hmin=${hoursMin}&hmax=${hoursMax}` : ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

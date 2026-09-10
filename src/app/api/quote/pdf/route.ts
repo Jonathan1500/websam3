@@ -4,6 +4,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { generateQuotePDF, type QuotePDFData } from "@/lib/pdf-generator";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { getClientIP } from "@/lib/rate-limit";
+import { verifyPdfToken } from "@/lib/quote-pdf-token";
+import { getSessionUser } from "@/lib/admin-auth";
 
 const PDFRequestSchema = z.object({
   id: z.string().uuid(),
@@ -29,6 +31,26 @@ export async function GET(request: NextRequest) {
   }
 
   const { id: validQuoteId } = validationResult.data;
+
+  // Autorización: token firmado de la URL de éxito, O sesión admin activa.
+  // Sin ninguno de los dos, el PDF con PII no se entrega.
+  const token = searchParams.get("token");
+  const tokenCheck = verifyPdfToken(validQuoteId, token);
+  if (!tokenCheck.valid) {
+    const adminUser = await getSessionUser();
+    if (!adminUser) {
+      logSecurityEvent({
+        type: "unauthorized_access",
+        ip,
+        path: "/api/quote/pdf",
+        details: { quoteId: validQuoteId, reason: tokenCheck.reason },
+      });
+      return Response.json(
+        { error: "Enlace de descarga inválido o expirado" },
+        { status: 403 }
+      );
+    }
+  }
 
   try {
     const supabase = await createServiceClient();

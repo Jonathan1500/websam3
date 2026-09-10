@@ -117,4 +117,5 @@ export const RATE_LIMITS = {
   webhook: { windowMs: 60 * 1000, maxRequests: 100 },
   pdf: { windowMs: 60 * 1000, maxRequests: 30 },
   telegram: { windowMs: 60 * 60 * 1000, maxRequests: 5 },
+  stitch: { windowMs: 60 * 60 * 1000, maxRequests: 10 },
 } as const;

@@ -149,6 +149,12 @@ export interface QuoteEstimate {
   currency: string;
 }
 
+export interface QuoteSubmitResult {
+  quoteId: string | null;
+  estimate: QuoteEstimate | null;
+  pdfToken: string | null;
+}
+
 export function useQuoteForm() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<QuoteFormData>(initialFormData);
@@ -158,6 +164,7 @@ export function useQuoteForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [quoteId, setQuoteId] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<QuoteEstimate | null>(null);
+  const [pdfToken, setPdfToken] = useState<string | null>(null);
 
   const updateField = useCallback(
     <K extends keyof QuoteFormData>(field: K, value: QuoteFormData[K]) => {
@@ -284,6 +291,9 @@ export function useQuoteForm() {
       if (result.estimate) {
         setEstimate(result.estimate);
       }
+      if (result.pdfToken) {
+        setPdfToken(result.pdfToken);
+      }
 
       setSubmitSuccess(true);
       return true;
@@ -310,6 +320,7 @@ export function useQuoteForm() {
     submitError,
     quoteId,
     estimate,
+    pdfToken,
     updateField,
     nextStep,
     prevStep,
