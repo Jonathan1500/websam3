@@ -44,7 +44,9 @@ export async function POST(request: Request) {
 
     const { jobToken, service } = parsed.data;
 
+    console.log(`[Stitch start] Looking for project with token: ${jobToken}`);
     const projects = await stitch.projects();
+    console.log(`[Stitch start] Found ${projects.length} existing projects`);
     const existing = projects.find((p) => {
       const title =
         (p as unknown as { data?: { title?: unknown } }).data?.title ?? "";
@@ -56,8 +58,10 @@ export async function POST(request: Request) {
       (await stitch.createProject(
         `Cotizacion ${service || "proyecto"} ${jobToken}`
       ));
+    console.log(`[Stitch start] Project: ${project.id} (existing: ${Boolean(existing)})`);
 
     const screens = await project.screens();
+    console.log(`[Stitch start] Known screens: ${screens.map(s => s.id).join(", ") || "(none)"}`);
 
     return NextResponse.json({
       projectId: project.id,

@@ -43,7 +43,11 @@ export async function GET(request: Request) {
     const screens = await project.screens();
     const fresh = screens.filter((s) => !knownIds.has(s.id));
 
-    console.log(`[Stitch latest] Total screens: ${screens.length}, new: ${fresh.length}`);
+    console.log(`[Stitch latest] Project ${projectId}: ${screens.length} total screens, ${fresh.length} new`);
+    if (screens.length > 0) {
+      console.log(`[Stitch latest] Screen IDs: ${screens.map(s => s.id).join(", ")}`);
+      console.log(`[Stitch latest] Known IDs: ${[...knownIds].join(", ") || "(none)"}`);
+    }
 
     const designs = [];
     for (const screen of fresh) {

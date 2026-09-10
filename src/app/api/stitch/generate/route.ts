@@ -164,16 +164,21 @@ export async function POST(request: Request) {
     stitchClient = stitch as unknown as { close: () => Promise<void> };
 
     const prompt = buildHomePrompt(description, features, service, style, brandColors);
-
-    // Generar con timeout interno de 50s (deja margen para getImage + persist)
-    const GENERATE_INTERNAL_TIMEOUT = 50_000;
     const t1 = Date.now();
     console.log(`[Stitch API] generate() starting: projectId=${project.id}, prompt length=${prompt.length}`);
 
+    // Timeout interno: si Stitch no responde en 55s, devolver error
+    // (Vercel Hobby mata la función a los 60s, dejamos 5s de margen)
     const homeScreen = await Promise.race([
-      project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH"),
+      project.generate(prompt, "DESKTOP", "GEMINI_3_FLASH").then((screen) => {
+        console.log(`[Stitch API] generate() completó en ${Date.now() - t1}ms, screen=${screen.id}`);
+        return screen;
+      }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Stitch generate timeout - la IA tardó demasiado")), GENERATE_INTERNAL_TIMEOUT)
+        setTimeout(() => {
+          console.log(`[Stitch API] generate() timeout after ${Date.now() - t1}ms`);
+          reject(new Error("TIMEOUT_STITCH"));
+        }, 55_000)
       ),
     ]);
 
@@ -215,10 +220,11 @@ export async function POST(request: Request) {
     const message =
       error instanceof Error ? error.message : "Error al generar el diseño";
 
-    // Si es timeout de Stitch, el cliente debe hacer polling
-    if (message.includes("timeout")) {
+    // Timeout de Stitch: el cliente debe hacer polling
+    if (message === "TIMEOUT_STITCH" || message.includes("timeout")) {
+      console.log("[Stitch API] Returning 504 - Stitch timeout, client should poll");
       return NextResponse.json(
-        { error: "La generación está tomando más de lo esperado. Intenta de nuevo en unos minutos." },
+        { error: "La generación está tardando más de lo esperado. Espera un momento y el diseño aparecerá." },
         { status: 504 }
       );
     }
