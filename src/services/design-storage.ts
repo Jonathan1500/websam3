@@ -19,7 +19,12 @@ export async function persistDesignImage(
     const safeScreen = screenId.replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
     if (!safeToken || !safeScreen) return null;
 
-    const res = await fetch(imageUrl);
+    // Stitch usa FIFE URLs — pedir resolución alta (1200px ancho)
+    const highResUrl = imageUrl.includes("=")
+      ? imageUrl.replace(/=\w+(-\w+)*$/, "=w1200")
+      : `${imageUrl}=w1200`;
+
+    const res = await fetch(highResUrl);
     if (!res.ok) return null;
 
     const contentType = res.headers.get("content-type") || "image/png";

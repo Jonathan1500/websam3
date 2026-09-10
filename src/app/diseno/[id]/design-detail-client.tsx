@@ -24,6 +24,7 @@ interface DesignDetailClientProps {
   colors: Record<string, string> | null;
   status: string;
   createdAt: string;
+  stitchProjectId: string | null;
 }
 
 export function DesignDetailClient({
@@ -33,6 +34,7 @@ export function DesignDetailClient({
   colors,
   status,
   createdAt,
+  stitchProjectId,
 }: DesignDetailClientProps) {
   const [copied, setCopied] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -241,6 +243,19 @@ export function DesignDetailClient({
             >
               <Download className="h-4 w-4 mr-2" />
               Descargar diseño
+            </a>
+          </Button>
+        )}
+
+        {stitchProjectId && (
+          <Button asChild variant="outline" className="w-full">
+            <a
+              href={`https://stitch.withgoogle.com/projects/${stitchProjectId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Palette className="h-4 w-4 mr-2" />
+              Abrir en Google Stitch
             </a>
           </Button>
         )}

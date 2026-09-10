@@ -71,6 +71,7 @@ export default async function DesignDetailPage({
             colors={design.colors}
             status={design.status}
             createdAt={design.created_at}
+            stitchProjectId={design.stitch_project_id}
           />
         </div>
       </main>
