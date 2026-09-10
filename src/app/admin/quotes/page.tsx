@@ -23,6 +23,15 @@ const statusColors: Record<string, "default" | "secondary" | "success" | "destru
   expired: "secondary",
 };
 
+const statusLabels: Record<string, string> = {
+  draft: "Borrador",
+  sent: "Enviada",
+  viewed: "Vista",
+  accepted: "Aceptada",
+  rejected: "Rechazada",
+  expired: "Expirada",
+};
+
 export default function QuotesPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -70,26 +79,26 @@ export default function QuotesPage() {
   const columns: Column<Record<string, unknown>>[] = [
     {
       key: "quote_number",
-      header: "Quote #",
+      header: "Cotización #",
       sortable: true,
       render: (item) => <span className="font-mono text-sm">{item.quote_number as string}</span>,
     },
     {
       key: "lead",
-      header: "Lead",
+      header: "Cliente",
       sortable: false,
       render: (item) => {
         const lead = item.lead as { name?: string } | null;
-        return <span>{lead?.name ?? "Unknown"}</span>;
+        return <span>{lead?.name ?? "Sin nombre"}</span>;
       },
     },
     {
       key: "status",
-      header: "Status",
+      header: "Estado",
       sortable: true,
       render: (item) => (
         <Badge variant={statusColors[item.status as string] ?? "secondary"}>
-          {(item.status as string).replace(/_/g, " ")}
+          {statusLabels[item.status as string] ?? (item.status as string)}
         </Badge>
       ),
     },
@@ -103,7 +112,7 @@ export default function QuotesPage() {
     },
     {
       key: "created_at",
-      header: "Date",
+      header: "Fecha",
       sortable: true,
       render: (item) => (
         <span className="text-muted-foreground">{formatDate(item.created_at as string)}</span>
@@ -111,7 +120,7 @@ export default function QuotesPage() {
     },
     {
       key: "valid_until",
-      header: "Valid Until",
+      header: "Válido hasta",
       sortable: true,
       render: (item) => (
         <span className="text-muted-foreground">{formatDate(item.valid_until as string)}</span>
@@ -153,9 +162,9 @@ export default function QuotesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Quotes</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Cotizaciones</h1>
         <p className="text-muted-foreground">
-          Manage quotes and proposals.
+          Administra las cotizaciones y propuestas.
         </p>
       </div>
 
@@ -163,7 +172,7 @@ export default function QuotesPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by quote # or lead..."
+            placeholder="Buscar por # o cliente..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -175,7 +184,7 @@ export default function QuotesPage() {
           className="gap-2"
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters
+          Filtros
           {statusFilter && (
             <Badge variant="secondary" className="ml-1">1</Badge>
           )}
@@ -189,7 +198,7 @@ export default function QuotesPage() {
             size="sm"
             onClick={() => setStatusFilter("")}
           >
-            All
+            Todas
           </Button>
           {statusOptions.map((status) => (
             <Button
@@ -198,7 +207,7 @@ export default function QuotesPage() {
               size="sm"
               onClick={() => setStatusFilter(status)}
             >
-              {status}
+              {statusLabels[status] ?? status}
             </Button>
           ))}
         </div>

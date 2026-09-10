@@ -21,14 +21,14 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin", label: "Panel", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
-  { href: "/admin/quotes", label: "Quotes", icon: FileText },
-  { href: "/admin/projects", label: "Projects", icon: FolderKanban },
-  { href: "/admin/conversations", label: "Conversations", icon: MessageSquare },
-  { href: "/admin/services", label: "Services", icon: Wrench },
-  { href: "/admin/pricing", label: "Pricing", icon: DollarSign },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/quotes", label: "Cotizaciones", icon: FileText },
+  { href: "/admin/projects", label: "Proyectos", icon: FolderKanban },
+  { href: "/admin/conversations", label: "Conversaciones", icon: MessageSquare },
+  { href: "/admin/services", label: "Servicios", icon: Wrench },
+  { href: "/admin/pricing", label: "Precios", icon: DollarSign },
+  { href: "/admin/settings", label: "Configuración", icon: Settings },
 ];
 
 export default function AdminLayout({
@@ -178,7 +178,7 @@ export default function AdminLayout({
               target="_blank"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              View Site
+              Ver sitio
             </Link>
           </div>
         </header>

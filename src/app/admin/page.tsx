@@ -85,23 +85,23 @@ export default function AdminDashboardPage() {
   };
 
   if (!stats) {
-    return <div className="p-8 text-muted-foreground animate-pulse">Cargando dashboard...</div>;
+    return <div className="p-8 text-muted-foreground animate-pulse">Cargando panel...</div>;
   }
 
   const statCards = [
     { icon: Users, value: stats.totalLeads, label: "Total Leads" },
-    { icon: UserPlus, value: stats.newLeads, label: "New Leads" },
-    { icon: FileText, value: stats.pendingQuotes, label: "Pending Quotes" },
-    { icon: FolderKanban, value: stats.activeProjects, label: "Active Projects" },
-    { icon: MessageSquare, value: stats.activeConversations, label: "Active Conversations" },
-    { icon: TrendingUp, value: formatCurrency(stats.potentialRevenue), label: "Potential Revenue" },
+    { icon: UserPlus, value: stats.newLeads, label: "Leads Nuevos" },
+    { icon: FileText, value: stats.pendingQuotes, label: "Cotizaciones Pendientes" },
+    { icon: FolderKanban, value: stats.activeProjects, label: "Proyectos Activos" },
+    { icon: MessageSquare, value: stats.activeConversations, label: "Conversaciones Activas" },
+    { icon: TrendingUp, value: formatCurrency(stats.potentialRevenue), label: "Ingresos Potenciales" },
   ];
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of your business metrics and recent activity.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Panel</h1>
+        <p className="text-muted-foreground">Resumen de métricas y actividad reciente.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="text-lg">Recent Leads</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Leads Recientes</CardTitle></CardHeader>
           <CardContent>
             {stats.recentLeads.length > 0 ? (
               <div className="space-y-3">
@@ -130,20 +130,20 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No leads yet</p>
+              <p className="text-sm text-muted-foreground text-center py-8">Sin leads aún</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-lg">Recent Conversations</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Conversaciones Recientes</CardTitle></CardHeader>
           <CardContent>
             {stats.recentConversations.length > 0 ? (
               <div className="space-y-3">
                 {stats.recentConversations.map((conv) => (
                   <a key={conv.id} href={`/admin/conversations/${conv.id}`} className="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:bg-muted/50">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{conv.lead?.name ?? "Unknown"}</p>
+                      <p className="text-sm font-medium truncate">{conv.lead?.name ?? "Desconocido"}</p>
                       <p className="text-xs text-muted-foreground">{conv.channel} · {conv.status}</p>
                     </div>
                     <span className="text-xs text-muted-foreground shrink-0">{formatDate(conv.updated_at)}</span>
@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
+              <p className="text-sm text-muted-foreground text-center py-8">Sin conversaciones aún</p>
             )}
           </CardContent>
         </Card>
