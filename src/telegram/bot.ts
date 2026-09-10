@@ -124,6 +124,31 @@ export async function getWebhookInfo(): Promise<{
   return await callTelegram("getWebhookInfo");
 }
 
+export async function sendDocumentBuffer(
+  chatId: number,
+  buffer: ArrayBuffer,
+  filename: string,
+  caption?: string
+): Promise<void> {
+  const formData = new FormData();
+  formData.append("chat_id", chatId.toString());
+  formData.append("document", new Blob([buffer], { type: "application/pdf" }), filename);
+  if (caption) formData.append("caption", caption);
+  formData.append("parse_mode", "HTML");
+
+  const token = getToken();
+  const res = await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendDocument`, {
+    method: "POST",
+    body: formData,
+  });
+
+  const data: TelegramApiResponse = await res.json();
+  if (!data.ok) {
+    console.error(`[Telegram] sendDocument failed:`, data.description);
+    throw new Error(`Telegram API error: ${data.description}`);
+  }
+}
+
 export async function getFileUrl(fileId: string): Promise<string> {
   const file = await callTelegram<{ file_path: string }>("getFile", {
     file_id: fileId,

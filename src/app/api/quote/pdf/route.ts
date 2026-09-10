@@ -97,8 +97,8 @@ export async function GET(request: NextRequest) {
       subtotal: quote.subtotal || 0,
       discount: quote.discount || 0,
       total: quote.total || 0,
-      estimated_hours_min: quote.estimated_hours_min || 0,
-      estimated_hours_max: quote.estimated_hours_max || 0,
+      estimated_hours_min: 0,
+      estimated_hours_max: 0,
       valid_until: quote.valid_until
         ? new Date(quote.valid_until).toLocaleDateString("es-GT", {
             day: "2-digit",

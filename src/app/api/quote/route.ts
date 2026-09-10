@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { checkRateLimit, getClientIP, RATE_LIMITS } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { quoteRequestSchema, createQuote } from "@/lib/quote-service";
-import { sendMessage } from "@/telegram/bot";
+import { sendMessage, sendDocumentBuffer } from "@/telegram/bot";
+import { generateQuotePDF, type QuotePDFData } from "@/lib/pdf-generator";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +70,84 @@ export async function POST(request: NextRequest) {
               : "") +
             `📝 Descripción: ${data.description.slice(0, 200)}${data.description.length > 200 ? "…" : ""}`;
           await sendMessage(Number(adminChatId), msg, { parse_mode: "HTML" });
+
+          // Generar y enviar PDF a Telegram
+          try {
+            const supabase = await createServiceClient();
+
+            const { data: quote } = await supabase
+              .from("quotes")
+              .select("*")
+              .eq("id", created.quoteId)
+              .single();
+
+            const { data: lead } = await supabase
+              .from("leads")
+              .select("*")
+              .eq("id", created.leadId)
+              .single();
+
+            const { data: client } = await supabase
+              .from("clients")
+              .select("*")
+              .eq("id", lead?.client_id)
+              .single();
+
+            const { data: items } = await supabase
+              .from("quote_items")
+              .select("*")
+              .eq("quote_id", created.quoteId);
+
+            const pdfData: QuotePDFData = {
+              quote_number: created.quoteNumber,
+              date: new Date().toLocaleDateString("es-GT", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              }),
+              client_name: client?.name || data.contact.name,
+              client_company: client?.company || undefined,
+              client_email: client?.email || data.contact.email,
+              project_description: lead?.notes || data.description,
+              items: (items || []).map((item: { description: string; hours: number; rate: number; amount: number }) => ({
+                description: item.description,
+                hours: item.hours || 0,
+                rate: item.rate || 0,
+                amount: item.amount || 0,
+              })),
+              subtotal: quote?.subtotal || created.estimate.price_min,
+              discount: 0,
+              total: quote?.total || created.estimate.price_max,
+              estimated_hours_min: created.estimate.hours_min,
+              estimated_hours_max: created.estimate.hours_max,
+              valid_until: quote?.valid_until
+                ? new Date(quote.valid_until).toLocaleDateString("es-GT", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "",
+              notes: quote?.notes || undefined,
+            };
+
+            const doc = await generateQuotePDF(pdfData);
+            const pdfBuffer = doc.output("arraybuffer");
+
+            const pdfCaption = `📄 <b>Cotización #${created.quoteNumber}</b>\n\n` +
+              `👤 ${data.contact.name}\n` +
+              `🛠 ${data.service}\n` +
+              `💰 Q${created.estimate.price_min.toLocaleString()} - Q${created.estimate.price_max.toLocaleString()}\n` +
+              `⏰ ${data.deadline}`;
+
+            await sendDocumentBuffer(
+              Number(adminChatId),
+              pdfBuffer,
+              `cotizacion-${created.quoteNumber}.pdf`,
+              pdfCaption
+            );
+          } catch (pdfErr) {
+            console.error("PDF generation/send failed:", pdfErr);
+          }
         } catch (tgErr) {
           console.error("Telegram notification failed:", tgErr);
         }
