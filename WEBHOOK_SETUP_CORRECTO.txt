@@ -1,0 +1,38 @@
+SETUP WEBHOOK TELEGRAM CORRECTO
+================================
+
+VARIABLES VERCEL REQUERIDAS
+---------------------------
+NEXT_PUBLIC_APP_URL=https://websam3.vercel.app
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_ADMIN_CHAT_ID=...
+TELEGRAM_WEBHOOK_SECRET=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1
+TELEGRAM_BOT_USERNAME=SamDevGt_Bot
+
+ACTIVAR WEBHOOK
+---------------
+El endpoint usa Authorization Bearer, NO query param.
+
+curl -X POST "https://websam3.vercel.app/api/telegram/webhook/setup" \
+  -H "Authorization: Bearer 11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+
+VERIFICAR WEBHOOK
+-----------------
+curl -H "Authorization: Bearer 11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  "https://websam3.vercel.app/api/telegram/webhook/setup"
+
+Respuesta esperada:
+{
+  "url": "https://websam3.vercel.app/api/telegram/webhook",
+  "has_custom_certificate": false,
+  "pending_update_count": 0,
+  ...
+}
+
+NOTAS
+-----
+- El POST no usa el body, la URL se construye desde NEXT_PUBLIC_APP_URL
+- Si cambia el dominio, actualiza NEXT_PUBLIC_APP_URL y vuelve a ejecutar el setup
+- No commitear este archivo con el secreto

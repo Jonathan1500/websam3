@@ -1,0 +1,62 @@
+GUIA FUTURA - TELEGRAM + COTIZACIONES SAMDEVGT
+==============================================
+
+1. VARIABLES NECESARIAS EN VERCEL
+---------------------------------
+NEXT_PUBLIC_APP_URL=https://websam3.vercel.app
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_ADMIN_CHAT_ID=...
+TELEGRAM_WEBHOOK_SECRET=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1
+TELEGRAM_BOT_USERNAME=SamDevGt_Bot
+
+2. ACTIVAR / REACTIVAR WEBHOOK
+--------------------------------
+curl -X POST "https://websam3.vercel.app/api/telegram/webhook/setup" \
+  -H "Authorization: Bearer 11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+
+Verificar:
+curl -H "Authorization: Bearer 11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  "https://websam3.vercel.app/api/telegram/webhook/setup"
+
+3. FLUJO DE COTIZACION
+----------------------
+- Usuario completa wizard -> POST /api/quote
+- Se guarda lead/quote en Supabase
+- Se envia mensaje automatico a TELEGRAM_ADMIN_CHAT_ID
+- Se puede descargar PDF: GET /api/quote/pdf?id=<quoteId>
+- Se puede enviar PDF a Telegram: POST /api/quote/telegram
+
+4. DESCARGA PDF DESDE LA WEB
+-----------------------------
+Frontend:
+const res = await fetch(`/api/quote/pdf?id=${quoteId}`);
+const blob = await res.blob();
+window.open(URL.createObjectURL(blob), '_blank');
+
+El PDF incluye diseno de Stitch si selectedDesign existio.
+
+5. ENVIO MANUAL A TELEGRAM
+---------------------------
+POST /api/quote/telegram
+Body: {"quoteId":"<uuid>","chatId":123456789}
+
+6. SOLUCCION DE PROBLEMAS
+-------------------------
+- Unauthorized en setup: revisar header Authorization Bearer y que TELEGRAM_WEBHOOK_SECRET coincida en Vercel
+- Webhook no llega: verificar NEXT_PUBLIC_APP_URL y que el dominio sea accesible publicamente
+- No llega notificacion de cotizacion: revisar TELEGRAM_ADMIN_CHAT_ID y logs en Vercel Functions /api/quote
+- PDF sin diseno: el lead.notes debe contener la URL del diseno de Stitch
+
+7. CAMBIO DE DOMINIO
+--------------------
+Actualizar NEXT_PUBLIC_APP_URL en Vercel y volver a ejecutar setup del webhook.
+
+8. SEGURIDAD
+------------
+- Nunca commitear secrets
+- TELEGRAM_BOT_TOKEN solo en server
+- TELEGRAM_WEBHOOK_SECRET cambiar si se filtra
+
+Mantener este archivo actualizado con cualquier cambio de endpoint.

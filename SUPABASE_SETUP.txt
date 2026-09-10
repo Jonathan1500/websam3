@@ -1,0 +1,102 @@
+===============================================
+CONFIGURACIÓN DE SUPABASE PARA WEBSAM3
+===============================================
+
+PASO 1 — CREAR PROYECTO EN SUPABASE
+-----------------------------------------------
+1. Ve a https://supabase.com
+2. Click "New Project"
+3. Nombre: websam3
+4. Database password: (guárdalo en un lugar seguro)
+5. Region: US East (o la más cercana)
+6. Click "Create new project"
+
+Espera ~2 minutos a que se cree.
+
+
+PASO 2 — OBTENER CREDENCIALES
+-----------------------------------------------
+Ve a: Settings → API
+
+Copia estos 3 valores:
+
+Project URL:
+  https://TU-PROYECTO.supabase.co
+
+anon public key:
+  eyJhbG... (cadena larga)
+
+service_role key:
+  eyJhbG... (cadena larga)
+
+
+PASO 3 — AGREGAR EN VERCEL
+-----------------------------------------------
+1. Ve a https://vercel.com/dashboard
+2. Selecciona proyecto websam3
+3. Settings → Environment Variables
+4. Agrega estas 3 variables:
+
+NEXT_PUBLIC_SUPABASE_URL
+  Valor: https://TU-PROYECTO.supabase.co
+
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+  Valor: eyJhbG... (tu anon key)
+
+SUPABASE_SERVICE_ROLE_KEY
+  Valor: eyJhbG... (tu service_role key)
+
+5. Click "Save"
+6. Ve a "Deployments" → Redeploy el último deploy
+
+
+PASO 4 — EJECUTAR MIGRACIONES EN SUPABASE
+-----------------------------------------------
+Ve a: SQL Editor → New query
+
+Ejecuta en orden copiando cada archivo completo:
+
+MIGRACIÓN 1: 001_initial_schema.sql
+  Ubicación: supabase/migrations/001_initial_schema.sql
+  Copia TODO el contenido y dale "Run"
+
+MIGRACIÓN 2: 004_ai_designs_storage.sql
+  Ubicación: supabase/migrations/004_ai_designs_storage.sql
+  Copia TODO el contenido y dale "Run"
+
+MIGRACIÓN 3: 005_generated_designs.sql
+  Ubicación: supabase/migrations/005_generated_designs.sql
+  Copia TODO el contenido y dale "Run"
+
+
+PASO 5 — VERIFICAR
+-----------------------------------------------
+Después de ejecutar las 3 migraciones, ve a:
+Table Editor → Deberías ver estas tablas:
+
+- users
+- clients
+- leads
+- services
+- projects
+- quotes
+- quote_items
+- conversations
+- messages
+- requirements
+- attachments
+- bot_sessions
+- pricing_rules
+- ai_analysis
+- notifications
+- generated_designs (NUEVA)
+
+Si "generated_designs" aparece, todo está correcto.
+
+
+NOTAS IMPORTANTES
+-----------------------------------------------
+- service_role key: NUNCA la expongas en el frontend
+- Las migraciones son seguras: usan IF NOT EXISTS
+- Si algo falla, revisa el tab "Logs" en Supabase
+- El bucket "ai-designs" debe aparecer en Storage

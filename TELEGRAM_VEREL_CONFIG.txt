@@ -1,0 +1,66 @@
+CONFIGURACION TELEGRAM + VERCEL PARA COTIZACIONES SAMDEVGT
+==========================================================
+
+1. VARIABLES DE ENTORNO EN VERCEL
+----------------------------------
+Vercel -> Project -> Settings -> Environment Variables
+
+TELEGRAM_BOT_TOKEN=123456:AAA...
+TELEGRAM_ADMIN_CHAT_ID=123456789
+TELEGRAM_WEBHOOK_SECRET=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1
+TELEGRAM_BOT_USERNAME=SamDevGt_Bot
+
+Guardar para Production / Preview / Development y hacer Redeploy.
+
+Como obtener TELEGRAM_ADMIN_CHAT_ID:
+- Enviar un mensaje al bot
+- GET https://api.telegram.org/bot<TOKEN>/getUpdates
+- Copiar chat.id
+
+2. CONFIGURAR WEBHOOK DEL BOT
+-----------------------------
+Una vez desplegado:
+
+curl -X POST "https://tu-dominio.vercel.app/api/telegram/webhook/setup?adminKey=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://tu-dominio.vercel.app/api/telegram/webhook"}'
+
+Verificar:
+GET https://tu-dominio.vercel.app/api/telegram/webhook/setup?adminKey=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1
+
+3. ENDPOINTS DISPONIBLES
+------------------------
+POST /api/quote
+- Crea cotizacion en Supabase
+- Notifica automaticamente a TELEGRAM_ADMIN_CHAT_ID
+- Devuelve { quoteId, quoteNumber }
+
+GET /api/quote/pdf?id=<quoteId>
+- Descarga PDF de la cotizacion con diseno de Stitch incrustado
+- Content-Disposition: attachment
+
+POST /api/quote/telegram
+Body: { "quoteId": "<uuid>", "chatId": 123456789 }
+- Genera PDF y lo envia por Telegram con sendDocument
+
+4. USO EN EL FRONTEND
+---------------------
+Descargar PDF:
+const res = await fetch(`/api/quote/pdf?id=${quoteId}`);
+const blob = await res.blob();
+window.open(URL.createObjectURL(blob), "_blank");
+
+Enviar a Telegram:
+await fetch('/api/quote/telegram', {
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body: JSON.stringify({quoteId, chatId})
+});
+
+5. NOTAS
+-------
+- No subir .env.local a Git
+- Si cambias dominio en Vercel, vuelve a ejecutar setup del webhook
+- Para pruebas locales usar ngrok y apuntar webhook a la URL publica
+
+Con esto las cotizaciones se crean, se notifican por Telegram y se pueden descargar desde la web con el diseno de Stitch incluido.

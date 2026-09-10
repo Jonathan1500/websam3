@@ -43,7 +43,7 @@ export default function AdminLayout({
 
   useEffect(() => {
     // Don't check auth on login page
-    if (pathname === "/admin/login") {
+    if (pathname === "/admin-login") {
       setAuthorized(true);
       return;
     }
@@ -51,7 +51,7 @@ export default function AdminLayout({
       const supabase = createClient();
       const { data } = await supabase.auth.getUser();
       if (!data.user) {
-        router.replace("/admin/login");
+        router.replace("/admin-login");
       } else {
         setAuthorized(true);
       }

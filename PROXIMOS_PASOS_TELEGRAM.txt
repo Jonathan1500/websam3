@@ -1,0 +1,61 @@
+PROXIMOS PASOS DESPUES DE CONFIGURAR TELEGRAM EN VERCEL
+========================================================
+
+1. REDEPLOY EN VERCEL
+---------------------
+Vercel -> Project -> Settings -> Environment Variables
+Verifica que existan:
+TELEGRAM_BOT_TOKEN
+TELEGRAM_ADMIN_CHAT_ID
+TELEGRAM_WEBHOOK_SECRET=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1
+TELEGRAM_BOT_USERNAME
+
+Haz Redeploy.
+
+2. ACTIVAR WEBHOOK DEL BOT
+---------------------------
+Reemplaza tu-dominio.vercel.app por tu dominio real
+
+curl -X POST "https://tu-dominio.vercel.app/api/telegram/webhook/setup?adminKey=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://tu-dominio.vercel.app/api/telegram/webhook"}'
+
+Verificar estado:
+curl "https://tu-dominio.vercel.app/api/telegram/webhook/setup?adminKey=11e8106a8359efa1f4c04e5cd6deddc5ff6e6d9b3500a00e430b2a8d32a55af1"
+
+3. PROBAR CREACION DE COTIZACION
+---------------------------------
+Completa el wizard en la web.
+Al enviar, POST /api/quote debe:
+- Guardar lead y quote en Supabase
+- Enviar mensaje automatico a TELEGRAM_ADMIN_CHAT_ID
+
+Si no llega, revisa logs en Vercel -> Functions -> /api/quote
+
+4. PROBAR DESCARGA DE PDF
+--------------------------
+Con el quoteId devuelto:
+
+https://tu-dominio.vercel.app/api/quote/pdf?id=<quoteId>
+
+Debe descargar PDF con diseno de Stitch incrustado si se selecciono.
+
+5. PROBAR ENVIO MANUAL A TELEGRAM
+-----------------------------------
+POST https://tu-dominio.vercel.app/api/quote/telegram
+Headers: Content-Type: application/json
+Body:
+{
+  "quoteId": "<uuid>",
+  "chatId": 123456789
+}
+
+Debe llegar PDF por Telegram.
+
+6. SEGURIDAD
+------------
+- No commitear TELEGRAM_VEREL_CONFIG.txt
+- No exponer TELEGRAM_BOT_TOKEN al cliente
+- Si cambias dominio, vuelve a ejecutar setup del webhook
+
+Listo. Con esto cotizaciones se crean, notifican y se descargan con diseno.
