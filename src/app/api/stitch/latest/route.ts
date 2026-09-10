@@ -1,14 +1,11 @@
-export const maxDuration = 30;
+export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { persistDesignImage } from "@/services/design-storage";
 
 export const runtime = "nodejs";
-// Timeout de 30s para Stitch API - ajustable si el diseño tarda más de 30s en generarse
-export const maxDuration = 30;
 
 // Devuelve los diseños NUEVOS de un proyecto (los que no estén en knownIds).
 // Es rápido (solo lectura), pensado para sondear cada pocos segundos mientras
-// Timeout de 30s para Stitch API - ajustable si el diseño tarda más de 30s en generarse
 // Stitch termina de generar en segundo plano.
 export async function GET(request: Request) {
   let stitchClient: { close: () => Promise<void> } | null = null;

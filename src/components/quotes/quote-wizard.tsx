@@ -164,6 +164,12 @@ export function QuoteWizard() {
       successParams.set("hmin", String(estimate.hours_min));
       successParams.set("hmax", String(estimate.hours_max));
     }
+    if (formData.selectedDesign?.desktopUrl) {
+      successParams.set("design", formData.selectedDesign.desktopUrl);
+      if (formData.selectedDesign.label) {
+        successParams.set("designLabel", formData.selectedDesign.label);
+      }
+    }
     const successUrl = `/cotizar/exito?${successParams.toString()}`;
 
     return (

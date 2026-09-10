@@ -41,15 +41,6 @@ function buildProviderChain(): Provider[] {
     });
   }
 
-  const groqKey = process.env.GROQ_API_KEY || '';
-  if (groqKey) {
-    chain.push({
-      name: 'groq',
-      apiUrl: 'https://api.groq.com/openai/v1/chat/completions',
-      apiKey: groqKey,
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    });
-  }
 
   const openrouterKey = process.env.OPENROUTER_API_KEY || '';
   if (openrouterKey) {

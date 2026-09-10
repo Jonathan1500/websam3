@@ -234,11 +234,17 @@ export function useQuoteForm() {
         })),
       };
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
+
       const response = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       const result = await response.json();
 
@@ -256,9 +262,13 @@ export function useQuoteForm() {
       setSubmitSuccess(true);
       return true;
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : "Error inesperado"
-      );
+      if (err instanceof Error && err.name === "AbortError") {
+        setSubmitError("La solicitud tardó demasiado. Intenta de nuevo.");
+      } else {
+        setSubmitError(
+          err instanceof Error ? err.message : "Error inesperado"
+        );
+      }
       return false;
     } finally {
       setIsSubmitting(false);

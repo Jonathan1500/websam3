@@ -4,6 +4,11 @@ import { logSecurityEvent } from "@/lib/security-logger";
 import { quoteRequestSchema, createQuote } from "@/lib/quote-service";
 import { sendMessage } from "@/telegram/bot";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+// 4 inserts secuenciales a Supabase pueden tardar ~15-20s en Hobby
+export const maxDuration = 30;
+
 export async function POST(request: NextRequest) {
   const ip = getClientIP(request);
 

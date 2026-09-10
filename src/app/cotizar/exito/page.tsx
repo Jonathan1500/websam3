@@ -13,6 +13,7 @@ import {
   Send,
   Clock,
   DollarSign,
+  Palette,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ function QuoteSuccessContent() {
   const priceMax = searchParams.get("pmax");
   const hoursMin = searchParams.get("hmin");
   const hoursMax = searchParams.get("hmax");
+  const designUrl = searchParams.get("design");
+  const designLabel = searchParams.get("designLabel") || "Diseño de referencia";
 
   const hasEstimate = priceMin && priceMax;
 
@@ -95,6 +98,38 @@ function QuoteSuccessContent() {
                 <p className="text-xs text-muted-foreground text-center italic">
                   Esta es una estimación preliminar. La cotización final requiere
                   revisión de requisitos completos.
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Diseño IA generado */}
+        {designUrl && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="mb-8 border-primary/20 bg-primary/5">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <Palette className="h-4 w-4 text-primary" />
+                  <Badge variant="outline" className="text-xs font-mono">
+                    BORRADOR IA
+                  </Badge>
+                </div>
+                <p className="text-sm font-medium mb-3">{designLabel}</p>
+                <div className="rounded-lg overflow-hidden border border-border bg-background">
+                  <img
+                    src={designUrl}
+                    alt={designLabel}
+                    className="w-full h-auto object-cover"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground text-center mt-3 italic">
+                  Este es un borrador de inspiración generado por IA. El diseño
+                  final se adaptará a tus necesidades específicas.
                 </p>
               </CardContent>
             </Card>

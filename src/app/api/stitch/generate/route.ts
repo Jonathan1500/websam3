@@ -4,10 +4,8 @@ import { persistDesignImage } from "@/services/design-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Vercel Hobby permite max 60s; en local no hay limite.
-// Timeout de 15s para evitar errores de Vercel en el plano gratuito
-// Una sola llamada generate (sin variants ni edit) suele tardar 30-60s.
-export const maxDuration = 15;
+// Vercel Hobby permite max 60s; Stitch generate() tarda 30-60s con FLASH.
+export const maxDuration = 60;
 
 const GenerateDesignSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
