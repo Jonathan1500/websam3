@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -44,17 +43,24 @@ export function ProjectDetailActions({
   currentStatus: string;
 }) {
   const router = useRouter();
-  const supabase = createClient();
   const [updating, setUpdating] = useState(false);
 
   async function updateStatus(newStatus: string) {
     setUpdating(true);
-    await supabase
-      .from("projects")
-      .update({ status: newStatus, updated_at: new Date().toISOString() })
-      .eq("id", projectId);
-    setUpdating(false);
-    router.refresh();
+    try {
+      const res = await fetch("/api/admin/projects", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: projectId, status: newStatus }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "No se pudo actualizar el estado.");
+      }
+      router.refresh();
+    } finally {
+      setUpdating(false);
+    }
   }
 
   return (

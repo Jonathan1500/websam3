@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import type { Project } from "@/types";
+import { NewProjectDialog } from "./new-project-dialog";
 
 const statusOptions = [
   "new",
@@ -58,24 +59,26 @@ export default function ProjectsPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
-    fetchProjects();
-  }, [statusFilter]);
+    let cancelled = false;
+    (async () => {
+      let query = supabase
+        .from("projects")
+        .select("*, lead:leads(name)")
+        .order("created_at", { ascending: false });
 
-  async function fetchProjects() {
-    setLoading(true);
-    let query = supabase
-      .from("projects")
-      .select("*, lead:leads(name)")
-      .order("created_at", { ascending: false });
+      if (statusFilter) {
+        query = query.eq("status", statusFilter);
+      }
 
-    if (statusFilter) {
-      query = query.eq("status", statusFilter);
-    }
-
-    const { data } = await query;
-    setProjects(data ?? []);
-    setLoading(false);
-  }
+      const { data } = await query;
+      if (cancelled) return;
+      setProjects(data ?? []);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [statusFilter, supabase]);
 
   const filtered = projects.filter((p) =>
     search
@@ -143,11 +146,15 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Projects</h1>
-        <p className="text-muted-foreground">
-          Gestiona y da seguimiento a todos los proyectos.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Proyectos</h1>
+          <p className="text-muted-foreground">
+            Gestiona y da seguimiento a todos los proyectos. Los finalizados
+            se publican automáticamente en la sección de proyectos del sitio.
+          </p>
+        </div>
+        <NewProjectDialog />
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
