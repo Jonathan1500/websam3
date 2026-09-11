@@ -11,7 +11,7 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app";
 export const metadata: Metadata = {
   title: "Proyectos y Portafolio",
   description:
-    "Portafolio de proyectos: e-commerce, CRM empresarial, SaaS dashboards, sistemas de IA y automatización de procesos.",
+    "Portafolio de proyectos: soluciones web con WordPress, Laravel, Next.js, IA y automatización. Pronto casos reales documentados.",
   alternates: {
     canonical: `${siteUrl}/proyectos`,
   },
@@ -36,7 +36,7 @@ export default function ProyectosPage() {
               Proyectos
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Ejemplos de proyectos que ilustran mi enfoque y capacidades.
+              Pronto compartiré aquí casos reales: problema, solución y resultados.
             </p>
           </div>
         </section>
