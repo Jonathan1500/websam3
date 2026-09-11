@@ -55,3 +55,8 @@ GUIA_*.txt
 PROXIMOS_*.txt
 *.bak
 *.bak2
+
+# Skills locales de agentes (no forman parte del proyecto)
+.agents/
+.claude/
+skills-lock.json
