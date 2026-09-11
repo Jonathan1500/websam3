@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,19 @@ export default function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [userEmail, setUserEmail] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Ignorar errores de red: igual limpiamos y vamos al login
+    }
+    router.replace("/admin-login");
+    router.refresh();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -138,7 +152,7 @@ export default function AdminLayout({
           </nav>
 
           {/* Footer */}
-          <div className="border-t border-border p-4">
+          <div className="border-t border-border p-4 space-y-3">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
                 AD
@@ -150,6 +164,16 @@ export default function AdminLayout({
                 </p>
               </div>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
+              onClick={handleSignOut}
+              disabled={signingOut}
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              {signingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+            </Button>
           </div>
         </div>
       </aside>
