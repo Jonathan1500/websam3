@@ -26,350 +26,451 @@ export interface QuotePDFData {
 }
 
 const COLORS = {
-  primary: [10, 10, 10] as [number, number, number],
-  muted: [115, 115, 115] as [number, number, number],
-  accent: [229, 229, 229] as [number, number, number],
+  ink: [24, 24, 27] as [number, number, number], // zinc-900
+  body: [63, 63, 70] as [number, number, number], // zinc-700
+  muted: [113, 113, 122] as [number, number, number], // zinc-500
+  faint: [161, 161, 170] as [number, number, number], // zinc-400
+  line: [228, 228, 231] as [number, number, number], // zinc-200
+  surface: [244, 244, 245] as [number, number, number], // zinc-100
+  deep: [250, 250, 250] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
-  lightGray: [245, 245, 245] as [number, number, number],
+  primary: [109, 40, 217] as [number, number, number], // violet-700
+  primarySoft: [237, 233, 254] as [number, number, number], // violet-100
 };
 
-function drawLine(
+const FONT = "helvetica";
+
+/** Envuelve texto y lo dibuja línea a línea, paginando si hace falta. */
+function drawWrapped(
   doc: jsPDF,
-  x1: number,
-  y: number,
-  x2: number,
-  color: [number, number, number] = COLORS.accent,
-  width: number = 0.5
+  text: string,
+  x: number,
+  yRef: { value: number },
+  maxWidth: number,
+  lineHeight: number,
+  opts?: { bottomLimit?: number; color?: [number, number, number] }
 ) {
-  doc.setDrawColor(...color);
-  doc.setLineWidth(width);
-  doc.line(x1, y, x2, y);
+  const lines = doc.splitTextToSize(text, maxWidth) as string[];
+  const bottom = opts?.bottomLimit ?? 268;
+  doc.setTextColor(...(opts?.color ?? COLORS.body));
+  for (const line of lines) {
+    if (yRef.value > bottom) {
+      doc.addPage();
+      yRef.value = 24;
+    }
+    doc.text(line, x, yRef.value);
+    yRef.value += lineHeight;
+  }
+}
+
+/** Recorta el texto a N líneas como máximo, agregando "…" si se pasa. */
+function clampLines(doc: jsPDF, text: string, maxLines: number, maxWidth: number): string {
+  const lines = doc.splitTextToSize(text, maxWidth) as string[];
+  if (lines.length <= maxLines) return text;
+  return lines.slice(0, maxLines).join(" ").replace(/[^\s]+$/, "") + "…";
+}
+
+/**
+ * Re-encode de la imagen del diseño a JPEG de peso controlado con sharp:
+ * - limita el ancho a ~1100px (suficiente nítido a 170mm)
+ * - calidad 72, progresivo, chroma 4:2:0
+ * Es lo que más pesa en el PDF: sin esto, un PNG de Stitch puede superar 1-3MB.
+ * Devuelve el buffer JPEG o null si no se pudo procesar (fallback: original).
+ */
+async function compressDesignImage(imageUrl: string): Promise<{
+  buffer: Buffer;
+  width: number;
+  height: number;
+} | null> {
+  try {
+    const res = await fetch(imageUrl);
+    if (!res.ok) return null;
+    const raw = Buffer.from(await res.arrayBuffer());
+
+    const sharp = (await import("sharp")).default;
+    const pipeline = sharp(raw, { failOn: "none" }).rotate();
+    const meta = await pipeline.metadata();
+    const targetWidth = Math.min(meta.width ?? 1100, 1100);
+
+    const out = await pipeline
+      .resize({ width: targetWidth, withoutEnlargement: true })
+      .jpeg({ quality: 72, progressive: true, chromaSubsampling: "4:2:0" })
+      .toBuffer({ resolveWithObject: true });
+
+    if (!out.data || out.data.length === 0) return null;
+    return { buffer: out.data, width: out.info.width, height: out.info.height };
+  } catch (e) {
+    console.error("[pdf-generator] compressDesignImage falló:", e);
+    return null;
+  }
+}
+
+function money(n: number): string {
+  return `Q${n.toLocaleString("es-GT", { maximumFractionDigits: 2 })}`;
 }
 
 export async function generateQuotePDF(quote: QuotePDFData): Promise<jsPDF> {
-  const doc = new jsPDF("p", "mm", "a4");
+  const doc = new jsPDF("p", "mm", "a4", true); // true => compress: streams comprimidos
   const pageWidth = 210;
-  const margin = 20;
+  const pageHeight = 297;
+  const margin = 18;
   const contentWidth = pageWidth - margin * 2;
-  let y = 20;
+  const footerTop = pageHeight - 22; // y donde empieza la zona del footer
+  let y = 0;
 
-  // ─── Header ───
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(28);
-  doc.setTextColor(...COLORS.primary);
-  doc.text("SamDevGT", margin, y + 10);
+  const drawFooter = (currentPage: number, totalPages: number) => {
+    doc.setDrawColor(...COLORS.line);
+    doc.setLineWidth(0.4);
+    doc.line(margin, footerTop, pageWidth - margin, footerTop);
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+    doc.setFont(FONT, "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.muted);
+    doc.text(
+      "SamDevGT · Desarrollo web Full Stack · Guatemala",
+      margin,
+      footerTop + 6
+    );
+    doc.text(
+      `Página ${currentPage} de ${totalPages}`,
+      pageWidth - margin,
+      footerTop + 6,
+      { align: "right" }
+    );
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLORS.faint);
+    doc.text(
+      "Estimación preliminar: precios y tiempos pueden variar según los requisitos finales.",
+      margin,
+      footerTop + 11
+    );
+  };
+
+  const stampFooters = () => {
+    const total = doc.getNumberOfPages();
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i);
+      drawFooter(i, total);
+    }
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // Banda lateral de acento + encabezado
+  // ══════════════════════════════════════════════════════════
+  doc.setFillColor(...COLORS.primary);
+  doc.rect(0, 0, 4, pageHeight, "F");
+
+  y = 22;
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(17);
+  doc.setTextColor(...COLORS.ink);
+  doc.text("SamDevGT", margin + 4, y);
+
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(8.5);
   doc.setTextColor(...COLORS.muted);
-  doc.text("Full Stack Developer + AI Solutions", margin, y + 17);
+  doc.text("Full Stack Developer + AI Solutions", margin + 4, y + 5.5);
 
-  // ─── Divider ───
-  y += 24;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 1);
-
-  // ─── Quote Title ───
-  y += 12;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.setTextColor(...COLORS.primary);
-  doc.text(`COTIZACION #${quote.quote_number}`, margin, y);
-
-  // ─── Date and Validity ───
-  y += 8;
-  doc.setFont("helvetica", "normal");
+  // Etiqueta de la cotización a la derecha
+  doc.setFont(FONT, "bold");
   doc.setFontSize(9);
-  doc.setTextColor(...COLORS.muted);
-  doc.text(`Fecha: ${quote.date}`, margin, y);
-  doc.text(`Valido hasta: ${quote.valid_until}`, pageWidth - margin, y, {
+  doc.setTextColor(...COLORS.primary);
+  doc.text(`COTIZACIÓN #${quote.quote_number}`, pageWidth - margin, y, {
     align: "right",
   });
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLORS.muted);
+  doc.text(quote.date, pageWidth - margin, y + 5.5, { align: "right" });
 
-  // ─── Client Info ───
-  y += 14;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.5);
-  y += 8;
+  y += 12;
+  doc.setDrawColor(...COLORS.line);
+  doc.setLineWidth(0.6);
+  doc.line(margin + 4, y, pageWidth - margin, y);
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
+  // ══════════════════════════════════════════════════════════
+  // Título del proyecto + cliente, dos columnas
+  // ══════════════════════════════════════════════════════════
+  y += 11;
+  const colW = (contentWidth - 4) / 2;
+
+  // Columna izquierda: cliente
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
   doc.setTextColor(...COLORS.primary);
-  doc.text("CLIENTE", margin, y);
-
-  y += 7;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(...COLORS.primary);
-  doc.text(quote.client_name, margin, y);
-
-  if (quote.client_company) {
-    y += 6;
-    doc.setTextColor(...COLORS.muted);
-    doc.setFontSize(9);
-    doc.text(quote.client_company, margin, y);
-  }
+  doc.text("PREPARADA PARA", margin + 4, y);
 
   y += 6;
-  doc.setTextColor(...COLORS.muted);
-  doc.setFontSize(9);
-  doc.text(quote.client_email, margin, y);
-
-  // ─── Project Description ───
-  y += 14;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.5);
-  y += 8;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(...COLORS.primary);
-  doc.text("DESCRIPCION DEL PROYECTO", margin, y);
-
-  y += 7;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...COLORS.muted);
-
-  const descLines = doc.splitTextToSize(quote.project_description, contentWidth);
-  for (const line of descLines) {
-    if (y > 270) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.text(line, margin, y);
-    y += 5;
-  }
-
-  // ─── Items Table ───
-  y += 6;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.5);
-  y += 8;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(...COLORS.primary);
-  doc.text("DETALLE", margin, y);
-
-  y += 8;
-
-  // Table header
-  const colDesc = margin;
-  const colHours = margin + 80;
-  const colRate = margin + 110;
-  const colAmount = pageWidth - margin;
-
-  doc.setFillColor(...COLORS.lightGray);
-  doc.rect(margin, y - 4, contentWidth, 8, "F");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.muted);
-  doc.text("Descripcion", colDesc + 2, y);
-  doc.text("Horas", colHours, y, { align: "center" });
-  doc.text("Tarifa", colRate, y, { align: "center" });
-  doc.text("Monto", colAmount - 2, y, { align: "right" });
-
-  y += 6;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.3);
-  y += 5;
-
-  // Table rows
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...COLORS.primary);
-
-  for (const item of quote.items) {
-    if (y > 260) {
-      doc.addPage();
-      y = 20;
-    }
-
-    doc.text(item.description.substring(0, 45), colDesc + 2, y);
-    doc.text(String(item.hours), colHours, y, { align: "center" });
-    doc.text(`Q${item.rate.toFixed(2)}`, colRate, y, { align: "center" });
-    doc.text(`Q${item.amount.toFixed(2)}`, colAmount - 2, y, { align: "right" });
-    y += 7;
-  }
-
-  // ─── Summary ───
-  y += 2;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.3);
-  y += 8;
-
-  const summaryX = margin + 110;
-  const summaryValX = pageWidth - margin - 2;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...COLORS.muted);
-  doc.text("Subtotal", summaryX, y, { align: "left" });
-  doc.text(`Q${quote.subtotal.toFixed(2)}`, summaryValX, y, { align: "right" });
-
-  y += 7;
-  if (quote.discount > 0) {
-    doc.text("Descuento", summaryX, y, { align: "left" });
-    doc.text(`-Q${quote.discount.toFixed(2)}`, summaryValX, y, { align: "right" });
-    y += 7;
-  }
-
-  drawLine(doc, summaryX, y, pageWidth - margin, COLORS.accent, 0.3);
-  y += 6;
-
-  doc.setFont("helvetica", "bold");
+  doc.setFont(FONT, "bold");
   doc.setFontSize(12);
-  doc.setTextColor(...COLORS.primary);
-  doc.text("TOTAL", summaryX, y, { align: "left" });
-  doc.text(`Q${quote.total.toFixed(2)}`, summaryValX, y, { align: "right" });
+  doc.setTextColor(...COLORS.ink);
+  doc.text(quote.client_name, margin + 4, y, { maxWidth: colW - 8 });
 
-  // ─── Estimate Section ───
-  y += 16;
-  drawLine(doc, margin, y, pageWidth - margin, COLORS.accent, 0.5);
-  y += 8;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(...COLORS.primary);
-  doc.text("ESTIMACION", margin, y);
-
-  y += 8;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  let clientY = y + 5.5;
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLORS.body);
+  if (quote.client_company) {
+    doc.text(quote.client_company, margin + 4, clientY, { maxWidth: colW - 8 });
+    clientY += 4.5;
+  }
   doc.setTextColor(...COLORS.muted);
+  doc.text(quote.client_email, margin + 4, clientY, { maxWidth: colW - 8 });
+
+  // Columna derecha: validez
+  const rightX = margin + 4 + colW;
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.primary);
+  doc.text("VÁLIDA HASTA", rightX, y - 6);
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(...COLORS.ink);
+  doc.text(quote.valid_until, rightX, y, { align: "left", maxWidth: colW - 4 });
+
+  y = Math.max(clientY, y) + 4;
+  doc.setDrawColor(...COLORS.line);
+  doc.setLineWidth(0.4);
+  doc.line(margin + 4, y, pageWidth - margin, y);
+
+  // ══════════════════════════════════════════════════════════
+  // Tarjeta de total (hero del documento)
+  // ══════════════════════════════════════════════════════════
+  y += 8;
+  const cardH = 24;
+  doc.setFillColor(...COLORS.deep);
+  doc.roundedRect(margin + 4, y, contentWidth, cardH, 2.5, 2.5, "F");
+  doc.setFillColor(...COLORS.primarySoft);
+  doc.roundedRect(margin + 4, y, 2.2, cardH, 1, 1, "F");
+
+  const cardTextX = margin + 12;
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.muted);
+  doc.text("INVERSIÓN ESTIMADA DEL PROYECTO", cardTextX, y + 8);
+
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(20);
+  doc.setTextColor(...COLORS.ink);
+  doc.text(money(quote.total), cardTextX, y + 17);
+
+  // Desglose rápido a la derecha de la tarjeta
+  const cardRightX = pageWidth - margin - 10;
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLORS.body);
   doc.text(
-    `Tiempo estimado: ${quote.estimated_hours_min} - ${quote.estimated_hours_max} horas`,
-    margin,
-    y
+    `${quote.estimated_hours_min}–${quote.estimated_hours_max} horas estimadas`,
+    cardRightX,
+    y + 9,
+    { align: "right" }
+  );
+  doc.setTextColor(...COLORS.muted);
+  doc.setFontSize(8);
+  doc.text(
+    quote.discount > 0
+      ? `Subtotal ${money(quote.subtotal)} · Descuento -${money(quote.discount)}`
+      : `Subtotal ${money(quote.subtotal)}`,
+    cardRightX,
+    y + 16,
+    { align: "right" }
   );
 
-  y += 7;
-  doc.text(
-    `Presupuesto estimado: Q${quote.subtotal.toFixed(2)} - Q${quote.total.toFixed(2)}`,
-    margin,
-    y
-  );
+  y += cardH + 10;
 
-  // ─── Notes ───
-  if (quote.notes) {
-    y += 12;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(...COLORS.primary);
-    doc.text("NOTAS", margin, y);
+  // ══════════════════════════════════════════════════════════
+  // Descripción del proyecto
+  // ══════════════════════════════════════════════════════════
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.primary);
+  doc.text("DESCRIPCIÓN DEL PROYECTO", margin + 4, y);
 
-    y += 7;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(...COLORS.muted);
+  y += 5.5;
+  const yRef = { value: y };
+  drawWrapped(doc, quote.project_description, margin + 4, yRef, contentWidth - 4, 4.6, {
+    bottomLimit: footerTop - 6,
+    color: COLORS.body,
+  });
+  y = yRef.value + 4;
 
-    const noteLines = doc.splitTextToSize(quote.notes, contentWidth);
-    for (const line of noteLines) {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
-      }
-      doc.text(line, margin, y);
-      y += 5;
+  // ══════════════════════════════════════════════════════════
+  // Tabla de partidas
+  // ══════════════════════════════════════════════════════════
+  if (y > footerTop - 40) {
+    doc.addPage();
+    y = 24;
+  }
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.primary);
+  doc.text("DETALLE DE PARTIDAS", margin + 4, y);
+
+  y += 5;
+  const descX = margin + 8;
+  const hoursX = margin + 4 + contentWidth * 0.58;
+  const rateX = margin + 4 + contentWidth * 0.72;
+  const amountX = pageWidth - margin - 4;
+
+  // Encabezado de tabla
+  doc.setFillColor(...COLORS.surface);
+  doc.roundedRect(margin + 4, y - 3.5, contentWidth, 7.5, 1.5, 1.5, "F");
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.muted);
+  doc.text("CONCEPTO", descX, y + 1.5);
+  doc.text("HORAS", hoursX, y + 1.5, { align: "center" });
+  doc.text("TARIFA", rateX, y + 1.5, { align: "center" });
+  doc.text("IMPORTE", amountX, y + 1.5, { align: "right" });
+  y += 9.5;
+
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...COLORS.ink);
+  for (const item of quote.items) {
+    if (y > footerTop - 14) {
+      doc.addPage();
+      y = 24;
     }
+    const rowLines = doc.splitTextToSize(
+      item.description,
+      contentWidth * 0.52
+    ) as string[];
+    const rowH = Math.max(6, rowLines.length * 4.4 + 2.5);
+    doc.text(rowLines, descX, y, { maxWidth: contentWidth * 0.52 });
+    doc.setFont(FONT, "normal");
+    doc.setFontSize(9);
+    doc.text(String(item.hours), hoursX, y, { align: "center" });
+    doc.text(money(item.rate), rateX, y, { align: "center" });
+    doc.setFont(FONT, "bold");
+    doc.text(money(item.amount), amountX, y, { align: "right" });
+    doc.setFont(FONT, "normal");
+    y += rowH;
+    doc.setDrawColor(...COLORS.line);
+    doc.setLineWidth(0.3);
+    doc.line(margin + 4, y - 2, pageWidth - margin - 4, y - 2);
+    y += 1.5;
   }
 
-  // ─── Design Preview ───
-  if (quote.designUrl) {
-    try {
-      const res = await fetch(quote.designUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      const base64 = Buffer.from(buf).toString("base64");
+  // Totales
+  const totalsX = margin + 4 + contentWidth * 0.55;
+  doc.setFont(FONT, "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLORS.muted);
+  doc.text("Subtotal", totalsX, y);
+  doc.text(money(quote.subtotal), amountX, y, { align: "right" });
+  y += 5.5;
+  if (quote.discount > 0) {
+    doc.text("Descuento", totalsX, y);
+    doc.text(`-${money(quote.discount)}`, amountX, y, { align: "right" });
+    y += 5.5;
+  }
+  doc.setDrawColor(...COLORS.ink);
+  doc.setLineWidth(0.5);
+  doc.line(totalsX, y, amountX, y);
+  y += 6.5;
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(...COLORS.ink);
+  doc.text("TOTAL", totalsX, y);
+  doc.text(money(quote.total), amountX, y, { align: "right" });
+  y += 8;
 
-      // Detectar el formato REAL por magic bytes: el diseño puede ser PNG,
-      // JPEG o WebP (declarar PNG para un JPEG/WebP rompe addImage).
-      let format: "PNG" | "JPEG" | null = null;
-      if (
-        buf.length > 8 &&
-        buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
-      ) {
-        format = "PNG";
-      } else if (
-        buf.length > 3 &&
-        buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
-      ) {
-        format = "JPEG";
-      }
-      if (!format) {
-        throw new Error("Formato de imagen no embebible (solo PNG/JPEG)");
-      }
-      const dataUrl = `data:image/${format.toLowerCase()};base64,${base64}`;
-
-      // Add new page for design
+  // ══════════════════════════════════════════════════════════
+  // Notas (recortadas para no romper la diagramación)
+  // ══════════════════════════════════════════════════════════
+  if (quote.notes) {
+    if (y > footerTop - 30) {
       doc.addPage();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.setTextColor(...COLORS.primary);
-      doc.text("DISEÑO DE REFERENCIA", margin, 20);
+      y = 24;
+    }
+    doc.setFont(FONT, "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.primary);
+    doc.text("NOTAS", margin + 4, y);
+    y += 5.5;
+    const notesClamped = clampLines(doc, quote.notes, 8, contentWidth - 4);
+    const notesRef = { value: y };
+    drawWrapped(doc, notesClamped, margin + 4, notesRef, contentWidth - 4, 4.4, {
+      bottomLimit: footerTop - 6,
+      color: COLORS.muted,
+    });
+    y = notesRef.value + 4;
+  }
 
-      // Preservar el aspect ratio real (antes se forzaba a 170x120mm y el
-      // diseño de pantalla completa quedaba estirado/aplastado).
-      const props = doc.getImageProperties(dataUrl);
-      const maxImgWidth = contentWidth; // 170mm
-      const maxImgHeight = 205; // deja espacio para el enlace y el footer
+  // ══════════════════════════════════════════════════════════
+  // Diseño de referencia (página propia, imagen comprimida)
+  // ══════════════════════════════════════════════════════════
+  if (quote.designUrl) {
+    const design = await compressDesignImage(quote.designUrl);
+    if (design) {
+      doc.addPage();
+      y = 20;
+
+      doc.setFont(FONT, "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLORS.primary);
+      doc.text("DISEÑO DE REFERENCIA · BORRADOR IA", margin + 4, y);
+      y += 5;
+      doc.setFont(FONT, "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(
+        "Generado con IA como inspiración visual; el diseño final se adapta contigo.",
+        margin + 4,
+        y
+      );
+
+      const props = doc.getImageProperties(design.buffer);
+      const maxImgWidth = contentWidth;
+      const maxImgHeight = footerTop - 36;
       const scale = Math.min(
         maxImgWidth / props.width,
         maxImgHeight / props.height
       );
       const imgWidth = props.width * scale;
       const imgHeight = props.height * scale;
-      const imgX = (pageWidth - imgWidth) / 2; // centrado horizontal
-      const imgY = 30;
-      doc.addImage(dataUrl, format, imgX, imgY, imgWidth, imgHeight);
+      const imgX = (pageWidth - imgWidth) / 2;
+      const imgY = y + 4;
 
-      y = imgY + imgHeight + 8;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      doc.setTextColor(...COLORS.muted);
-      const linkLines = doc.splitTextToSize(
-        `Enlace: ${quote.designUrl}`,
-        contentWidth
+      // Marco fino alrededor del diseño
+      doc.setFillColor(...COLORS.white);
+      doc.roundedRect(
+        imgX - 1.5,
+        imgY - 1.5,
+        imgWidth + 3,
+        imgHeight + 3,
+        1.5,
+        1.5,
+        "S"
       );
-      for (const line of linkLines) {
-        if (y > 262) break; // no pisar el footer
-        doc.text(line, margin, y);
-        y += 5;
-      }
-    } catch (e) {
-      console.error("Failed to embed design image:", e);
-      // Fallback: just add link text
-      doc.addPage();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
+      doc.addImage(design.buffer, "JPEG", imgX, imgY, imgWidth, imgHeight);
+
+      // Enlace clicable al final
+      const linkY = Math.min(imgY + imgHeight + 7, footerTop - 3);
+      doc.setFont(FONT, "normal");
+      doc.setFontSize(7.5);
       doc.setTextColor(...COLORS.primary);
-      doc.text("DISEÑO DE REFERENCIA", margin, 20);
-      doc.setFont("helvetica", "normal");
+      const linkLabel = "Ver diseño en línea →";
+      doc.textWithLink(linkLabel, margin + 4, linkY, {
+        url: quote.designUrl,
+      });
+    } else {
+      // No se pudo procesar la imagen: página con enlace
+      doc.addPage();
+      doc.setFont(FONT, "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(...COLORS.ink);
+      doc.text("Diseño de referencia", margin + 4, 30);
+      doc.setFont(FONT, "normal");
       doc.setFontSize(9);
-      doc.setTextColor(...COLORS.muted);
-      doc.text(`Enlace: ${quote.designUrl}`, margin, 30);
+      doc.setTextColor(...COLORS.primary);
+      doc.textWithLink("Ver diseño en línea →", margin + 4, 38, {
+        url: quote.designUrl,
+      });
     }
   }
 
-  // ─── Footer Disclaimer ───
-  const footerY = 270;
-  drawLine(doc, margin, footerY - 5, pageWidth - margin, COLORS.accent, 0.3);
-
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(7);
-  doc.setTextColor(...COLORS.muted);
-  doc.text(
-    "Esta es una estimacion preliminar. Los precios y tiempos pueden variar segun los requisitos finales del proyecto.",
-    margin,
-    footerY
-  );
-
-  // ─── Footer Bar ───
-  doc.setFillColor(...COLORS.primary);
-  doc.rect(0, 287, pageWidth, 10, "F");
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.white);
-  doc.text("www.samdevgt.com | SamDevGT", pageWidth / 2, 293, {
-    align: "center",
-  });
-
+  stampFooters();
   return doc;
 }
