@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/admin-auth";
+import { requireAdminAal2Page } from "@/lib/admin-auth";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { ArrowLeft, FolderKanban, Calendar, Clock, Cpu } from "lucide-react";
@@ -41,8 +41,7 @@ export default async function ProjectDetailPage({
   const { id } = await params;
 
   // Auth server-side: sin sesión válida no se renderiza nada de la BD
-  const user = await getSessionUser();
-  if (!user) redirect("/admin-login");
+  await requireAdminAal2Page();
 
   const supabase = await createServiceClient();
 

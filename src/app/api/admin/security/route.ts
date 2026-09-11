@@ -8,11 +8,7 @@ import {
 } from "@/lib/ip-blocklist";
 import { getAllCircuits, resetCircuit } from "@/lib/circuit-breaker";
 import { getSecurityLog } from "@/lib/security-logger";
-import { safeEqual } from "@/lib/admin-auth";
-
-const AdminAuthSchema = z.object({
-  password: z.string(),
-});
+import { requireAdminAal2 } from "@/lib/admin-auth";
 
 const BlockIPSchema = z.object({
   ip: z.string().regex(/^(\d{1,3}\.){3}\d{1,3}$/, "Invalid IP format"),
@@ -27,21 +23,15 @@ const ResetCircuitSchema = z.object({
   key: z.string().min(1),
 });
 
-function isAdmin(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization");
-  const adminPassword = process.env.ADMIN_SECURITY_PASSWORD;
-  
-  if (!adminPassword || !authHeader) {
-    return false;
-  }
-  
-  return safeEqual(authHeader, `Bearer ${adminPassword}`);
+/** Misma protección que el resto del panel: sesión admin con 2FA (AAL2). */
+async function guard(): Promise<Response | null> {
+  const { error } = await requireAdminAal2();
+  return error ?? null;
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAdmin(request)) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = await guard();
+  if (denied) return denied;
 
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action");
@@ -71,9 +61,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAdmin(request)) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = await guard();
+  if (denied) return denied;
 
   let body: unknown;
   try {

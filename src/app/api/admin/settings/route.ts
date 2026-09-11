@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdminAal2 } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ function maskKey(key: unknown): boolean {
 }
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminAal2();
   if (error) return error;
 
   try {
@@ -78,7 +78,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminAal2();
   if (error) return error;
 
   try {

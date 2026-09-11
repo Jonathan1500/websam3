@@ -29,14 +29,27 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (
-    !user &&
+  const isAdminPath =
     request.nextUrl.pathname.startsWith("/admin") &&
-    request.nextUrl.pathname !== "/admin-login"
-  ) {
+    request.nextUrl.pathname !== "/admin-login";
+
+  if (!user && isAdminPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin-login";
     return NextResponse.redirect(url);
+  }
+
+  // 2FA obligatorio: sin AAL2, toda ruta /admin redirige al login para
+  // completar la verificación (segundo factor). El login consulta
+  // /api/admin/mfa/status y pide el código según corresponda.
+  if (user && isAdminPath) {
+    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    // Si la sesión no alcanzó AAL2 (o el nivel no se pudo determinar), exigir 2FA.
+    if (aalData?.currentLevel !== "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin-login";
+      return NextResponse.redirect(url);
+    }
   }
 
   return supabaseResponse;

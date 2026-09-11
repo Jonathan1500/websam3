@@ -40,24 +40,33 @@ export default function AdminLayout({
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authorized, setAuthorized] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   useEffect(() => {
-    // Don't check auth on login page
-    if (pathname === "/admin-login") {
-      setAuthorized(true);
-      return;
-    }
+    let cancelled = false;
     async function checkAuth() {
       const supabase = createClient();
       const { data } = await supabase.auth.getUser();
+      if (cancelled) return;
       if (!data.user) {
         router.replace("/admin-login");
-      } else {
-        setAuthorized(true);
+        return;
       }
+      // Exigir 2FA (AAL2) en todo el panel
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (cancelled) return;
+      if (aalData?.currentLevel !== "aal2") {
+        router.replace("/admin-login");
+        return;
+      }
+      setUserEmail(data.user.email ?? "");
+      setAuthorized(true);
     }
     checkAuth();
-  }, [router, pathname]);
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   if (!authorized) {
     return (
@@ -137,7 +146,7 @@ export default function AdminLayout({
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">Admin</p>
                 <p className="text-xs text-muted-foreground truncate">
-                  admin@example.com
+                  {userEmail || "..."}
                 </p>
               </div>
             </div>

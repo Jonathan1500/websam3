@@ -1,6 +1,9 @@
-import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { redirect } from "next/navigation";
+import {
+  createServerClientFromCookies,
+  sessionHasAal2,
+} from "@/lib/mfa";
 
 /**
  * Verifica que la petición provenga de una sesión válida de Supabase.
@@ -10,38 +13,14 @@ export async function getSessionUser(): Promise<{
   id: string;
   email?: string;
 } | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey || url === "https://placeholder.supabase.co") {
-    return null;
-  }
-
   try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(url, anonKey, {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Server Component / Route Handler: ignorar si no se puede setear
-          }
-        },
-      },
-    });
-
+    const supabase = await createServerClientFromCookies();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) return null;
-    return { id: user.id, email: user.email };
+    return { id: user.id, email: user.email ?? undefined };
   } catch {
     return null;
   }
@@ -65,6 +44,54 @@ export async function requireAdmin(): Promise<
     };
   }
   return { user, error: null };
+}
+
+/**
+ * Requerido en rutas/páginas admin sensibles: sesión válida CON segundo
+ * factor verificado (AAL2). Sin 2FA completado responde 403 para APIs
+ * (el login redirige a /admin-login para completar el flujo).
+ */
+export async function requireAdminAal2(): Promise<
+  { user: { id: string; email?: string }; error: null } | { user: null; error: NextResponse }
+> {
+  const result = await requireAdmin();
+  if (result.error) return result;
+
+  try {
+    const supabase = await createServerClientFromCookies();
+    if (!(await sessionHasAal2(supabase))) {
+      return {
+        user: null,
+        error: NextResponse.json(
+          { error: "Se requiere el segundo factor (2FA). Completa la verificación." },
+          { status: 403 }
+        ),
+      };
+    }
+  } catch {
+    return {
+      user: null,
+      error: NextResponse.json({ error: "No autorizado." }, { status: 401 }),
+    };
+  }
+
+  return { user: result.user, error: null };
+}
+
+/**
+ * Igual que requireAdminAal2 pero para Server Components: redirige a
+ * /admin-login en lugar de responder 401/403.
+ */
+export async function requireAdminAal2Page(): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) redirect("/admin-login");
+
+  try {
+    const supabase = await createServerClientFromCookies();
+    if (!(await sessionHasAal2(supabase))) redirect("/admin-login");
+  } catch {
+    redirect("/admin-login");
+  }
 }
 
 /**

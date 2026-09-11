@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdminAal2 } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ const VALID_STATUSES = new Set([
 
 export async function GET() {
   // Solo sesiones autenticadas pueden leer cotizaciones (PII)
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminAal2();
   if (error) return error;
 
   try {
@@ -74,7 +74,7 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   // Solo sesiones autenticadas pueden modificar cotizaciones
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminAal2();
   if (error) return error;
 
   try {

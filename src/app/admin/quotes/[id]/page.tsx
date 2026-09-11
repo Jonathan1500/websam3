@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import type { QuoteItem } from "@/types";
-import { getSessionUser } from "@/lib/admin-auth";
+import { requireAdminAal2Page } from "@/lib/admin-auth";
 import { QuoteDetailActions } from "./quote-detail-actions";
 
 const statusColors: Record<string, "default" | "secondary" | "success" | "destructive" | "outline"> = {
@@ -50,8 +50,7 @@ export default async function QuoteDetailPage({
   const { id } = await params;
 
   // Auth server-side: sin sesión válida no se renderiza nada de la BD
-  const user = await getSessionUser();
-  if (!user) redirect("/admin-login");
+  await requireAdminAal2Page();
 
   const supabase = await createServiceClient();
 
