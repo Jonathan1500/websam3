@@ -13,7 +13,6 @@ const footerLinks = {
   empresa: [
     { label: "Sobre mí", href: "/sobre-mi" },
     { label: "Proceso", href: "/proceso" },
-    { label: "Proyectos", href: "/proyectos" },
     { label: "Contacto", href: "/contacto" },
   ],
   legal: [
