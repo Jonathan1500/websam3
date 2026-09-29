@@ -3,7 +3,7 @@ export const siteConfig = {
   description:
     "Desarrollador Web Full Stack en Guatemala — WordPress, Laravel, Next.js, WooCommerce, Inteligencia Artificial y Automatización",
   url: process.env.NEXT_PUBLIC_APP_URL || "https://websam3.vercel.app",
-  email: process.env.ADMIN_EMAIL || "hello@samdevgt.com",
+  email: process.env.ADMIN_EMAIL || "js1mottaster@gmail.com",
   telegram: {
     botUsername: process.env.TELEGRAM_BOT_USERNAME || "SamDevGt_Bot",
     url: `https://t.me/${process.env.TELEGRAM_BOT_USERNAME || "SamDevGt_Bot"}`,
