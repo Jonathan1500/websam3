@@ -24,10 +24,6 @@ export default function ConversationsPage() {
   const [search, setSearch] = useState("");
   const [channelFilter, setChannelFilter] = useState<string>("");
 
-  useEffect(() => {
-    fetchConversations();
-  }, [channelFilter]);
-
   async function fetchConversations() {
     setLoading(true);
     let query = supabase
@@ -62,6 +58,12 @@ export default function ConversationsPage() {
     }
     setLoading(false);
   }
+
+  useEffect(() => {
+    void (async () => {
+      await fetchConversations();
+    })();
+  }, [channelFilter]);
 
   const filtered = conversations.filter((c) => {
     if (!search) return true;

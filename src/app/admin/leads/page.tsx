@@ -57,10 +57,6 @@ export default function LeadsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    fetchLeads();
-  }, [statusFilter]);
-
   async function fetchLeads() {
     setLoading(true);
     let query = supabase
@@ -76,6 +72,12 @@ export default function LeadsPage() {
     setLeads(data ?? []);
     setLoading(false);
   }
+
+  useEffect(() => {
+    void (async () => {
+      await fetchLeads();
+    })();
+  }, [statusFilter]);
 
   const filtered = leads.filter((lead) =>
     search

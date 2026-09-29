@@ -18,10 +18,6 @@ export default function ServicesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: "", description: "" });
 
-  useEffect(() => {
-    fetchServices();
-  }, []);
-
   async function fetchServices() {
     setLoading(true);
     const { data } = await supabase
@@ -31,6 +27,12 @@ export default function ServicesPage() {
     setServices(data ?? []);
     setLoading(false);
   }
+
+  useEffect(() => {
+    void (async () => {
+      await fetchServices();
+    })();
+  }, []);
 
   async function toggleActive(id: string, current: boolean) {
     await supabase
