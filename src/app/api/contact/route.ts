@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIP } from "@/lib/rate-limit";
 import { sendMessage } from "@/telegram/bot";
+import { sendContactEmails } from "@/lib/email";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, "Nombre muy corto").max(100),
@@ -68,6 +69,17 @@ export async function POST(request: Request): Promise<Response> {
       }
     } else {
       console.error("[Contact] TELEGRAM_ADMIN_CHAT_ID no está configurado");
+    }
+
+    // 3. Enviar correos por SMTP (si está configurado): notificación al
+    //    admin + auto-respuesta al visitante. Best-effort como Telegram.
+    try {
+      await sendContactEmails(
+        { name, email, subject, message },
+        process.env.ADMIN_EMAIL
+      );
+    } catch (mailError) {
+      console.error("[Contact] Error enviando correo SMTP:", mailError);
     }
 
     return NextResponse.json({ ok: true });
